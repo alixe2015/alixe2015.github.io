@@ -17,6 +17,14 @@ export interface SomaticAnchors {
   scentNote?: string;
 }
 
+export interface ElderWelfareMeta {
+  honoredName: string;
+  age?: number;
+  hospitalName?: string;
+  hometown?: string;
+  scenicTitle?: string;
+}
+
 export interface PostcardEntry {
   id: string;
   date: string; // YYYY-MM-DD
@@ -41,6 +49,8 @@ export interface PostcardEntry {
   isDeveloping?: boolean;
   fingerprintStamped?: boolean; // whether voice emotion fingerprint stamp is applied to postcard
   fingerprintStyle?: 'rings' | 'waves' | 'seal';
+  welfareMode?: boolean;
+  elderMeta?: ElderWelfareMeta;
 }
 
 export interface GuidedPrompt {

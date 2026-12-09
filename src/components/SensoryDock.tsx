@@ -165,9 +165,6 @@ export const SensoryDock: React.FC<SensoryDockProps> = ({
               >
                 <Volume2 className="w-3.5 h-3.5 opacity-80" />
                 <span>自然白噪音调音台</span>
-                {isMasterPlaying && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#e6c382] animate-pulse" />
-                )}
                 {activeTab === 'mixer' && (
                   <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#e6c382]" />
                 )}
@@ -398,66 +395,20 @@ export const SensoryDock: React.FC<SensoryDockProps> = ({
           </div>
         )}
 
-        {/* Floating Pill Trigger */}
-        <div className="flex items-center gap-2 bg-[#101114]/90 backdrop-blur-md border border-[#2d2c28] hover:border-[#e6c382]/50 rounded-full p-1.5 shadow-2xl transition-all group">
-          {/* Audio Equalizer & Master Toggle */}
-          <button
-            onClick={handleToggleMaster}
-            title={isMasterPlaying ? '点击静音环境音' : '点击开启自然白噪音'}
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
-              isMasterPlaying
-                ? 'bg-[#e6c382] text-[#141516] shadow-md shadow-[#e6c382]/20'
-                : 'bg-[#1c1d22] text-[#a0988a] hover:text-[#ded8cb]'
-            }`}
-          >
-            {isMasterPlaying ? (
-              <div className="flex items-end gap-[2px] h-3.5">
-                <span className="w-[2.5px] bg-[#141516] rounded-full animate-sound-bar-1" />
-                <span className="w-[2.5px] bg-[#141516] rounded-full animate-sound-bar-2" />
-                <span className="w-[2.5px] bg-[#141516] rounded-full animate-sound-bar-3" />
-              </div>
-            ) : (
-              <Volume2 className="w-4 h-4" />
-            )}
-          </button>
-
-          {/* Quick status label */}
-          <div 
-            onClick={() => setIsOpen(!isOpen)}
-            className="cursor-pointer px-2 flex flex-col justify-center"
-          >
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-serif-sc font-medium text-[#ede8de]">
-                具身混音
-              </span>
-              {isMasterPlaying && (
-                <span className="text-[10px] font-mono-data text-[#e6c382]">
-                  {currentPresetName || `${activeTracksCount}轨`}
-                </span>
-              )}
-            </div>
-            <span className="text-[9px] font-serif-sc text-[#7e786b]">
-              {isMasterPlaying ? '触觉声场进行中' : '自然音效 & 呼吸'}
-            </span>
-          </div>
-
-          {/* Somatic breath quick launch */}
-          <button
-            onClick={onOpenFullBreathwork}
-            title="开启身体呼吸引导"
-            className="w-8 h-8 rounded-full bg-[#18191d] hover:bg-[#22242a] text-[#8e8779] hover:text-[#e6c382] flex items-center justify-center transition-colors border border-white/5"
-          >
-            <Wind className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Expand/Collapse Chevron */}
-          <button
-            onClick={() => setIsOpen(!isOpen)}
-            className="w-7 h-7 rounded-full bg-[#18191d] hover:bg-[#22242a] text-[#8e8779] hover:text-[#ede8de] flex items-center justify-center transition-colors"
-          >
-            {isOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
-          </button>
-        </div>
+        {/* Quiet Single Compact Trigger */}
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          className="flex items-center gap-2 px-3.5 py-2 bg-[#fffcf7]/92 dark:bg-[#1b1726]/92 backdrop-blur-md border border-[#dcd0bc] dark:border-[#342e47] hover:border-[#b85a79] dark:hover:border-[#f2b8ca] rounded-full shadow-xl transition-colors text-xs font-serif-sc text-[#241e18] dark:text-[#f2ece1]"
+        >
+          <Volume2 className={`w-3.5 h-3.5 ${isMasterPlaying ? 'text-[#a34866] dark:text-[#f2b8ca]' : 'text-[#756b60] dark:text-[#9c92a8]'}`} />
+          <span>{isMasterPlaying ? (currentPresetName || `白噪音 ${activeTracksCount}轨`) : '环境音 · 呼吸'}</span>
+          {isOpen ? (
+            <ChevronDown className="w-3.5 h-3.5 text-[#756b60] dark:text-[#9c92a8]" />
+          ) : (
+            <ChevronUp className="w-3.5 h-3.5 text-[#756b60] dark:text-[#9c92a8]" />
+          )}
+        </button>
       </div>
     </>
   );

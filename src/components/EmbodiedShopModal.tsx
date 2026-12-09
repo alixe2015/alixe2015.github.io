@@ -38,7 +38,7 @@ import { BeforeAfterSlider } from './BeforeAfterSlider';
 
 interface ShopProduct {
   id: string;
-  category: 'physical' | 'book' | 'capsule' | 'b2b' | 'pro' | 'handraw';
+  category: 'physical' | 'book' | 'capsule' | 'b2b' | 'pro' | 'handraw' | 'hospital';
   name: string;
   tagline: string;
   price: string;
@@ -160,6 +160,42 @@ const PRODUCTS: ShopProduct[] = [
     actionText: '申请空间联名套件',
   },
   {
+    id: 'prod-hospital-welfare-kit',
+    category: 'hospital',
+    name: '基层医院 · 银发山河敬老公益冲印专案',
+    tagline: '面向 80 岁以上高龄长辈：正面天安门/山河肖像融合，背面大字传家家书与永久原声二维码',
+    price: '¥2.8 / 张 (公益整院价)',
+    cost: '¥1.4 (350g无酸棉卡+双面微喷)',
+    margin: '50% 院方公益普惠成本',
+    image: '/src/assets/images/scenic_tiananmen_autumn_1796788221680.jpg',
+    features: [
+      '医护 3 分钟代填工作台：上传近照自动羽化融入天安门、长城、漓江等祖国山河',
+      '背面大字号传家家书排版 + 定制卫生院公益邮戳 + 声纹情绪图腾印章',
+      '支持全院区局域网/纯本地浏览器离线合成，患者照片与原声零外传',
+      '适用于院工会、重阳/春节敬老慰问、医务社工或慈善基金采购',
+    ],
+    specs: '105×148mm · 350g 棉卡微喷 · 永久离线二维码语音回放',
+    actionText: '申请院内公益试用',
+  },
+  {
+    id: 'prod-hospital-bedside-set',
+    category: 'hospital',
+    name: '安宁/老年病房 · 实木床头展架与传家纪念盒',
+    tagline: '整院 50 位长辈开箱套件：含 50 套双面山河纪念卡、北美实木床头相框与医护操作指南',
+    price: '¥1,280 / 院区 (50位全套)',
+    cost: '¥420.0 (50套卡+实木展架+定制礼封)',
+    margin: '67% 机构整包合作',
+    image: '/src/assets/images/scenic_great_wall_sunrise_1796788219503.jpg',
+    features: [
+      '含 50 位长辈全套山河双面卡冲印额度与手工火漆信封（可交由子女珍藏）',
+      '配 50 个温润无锐角原木桌面磁吸卡座，可安心摆放在病房床头陪伴长辈',
+      '附赠《尊严疗愈温和访谈提问卡》与护士 5 分钟上手图文手册',
+      '支持定制医院专属落款印章、红丝带礼盒与院内私有化离线部署包',
+    ],
+    specs: '50套350g卡片 + 50枚实木卡座 · 支持医院对公/公益发票',
+    actionText: '预约院区公益整包',
+  },
+  {
     id: 'prod-pro-sub',
     category: 'pro',
     name: 'Pro 美学暗房年费会员',
@@ -183,18 +219,29 @@ interface EmbodiedShopModalProps {
   isOpen: boolean;
   onClose: () => void;
   postcards?: PostcardEntry[];
+  initialTab?: 'poster' | 'handraw' | 'hospital' | 'all' | 'physical' | 'book' | 'capsule' | 'b2b' | 'calc';
+  onOpenSilverStudio?: () => void;
 }
 
 export const EmbodiedShopModal: React.FC<EmbodiedShopModalProps> = ({
   isOpen,
   onClose,
   postcards,
+  initialTab = 'poster',
+  onOpenSilverStudio,
 }) => {
-  if (!isOpen) return null;
-
   const availablePostcards = (postcards && postcards.length > 0) ? postcards : INITIAL_POSTCARDS;
-  const [activeTab, setActiveTab] = useState<'poster' | 'handraw' | 'all' | 'physical' | 'book' | 'capsule' | 'b2b' | 'calc'>('poster');
+  const [activeTab, setActiveTab] = useState<'poster' | 'handraw' | 'hospital' | 'all' | 'physical' | 'book' | 'capsule' | 'b2b' | 'calc'>(initialTab);
   const [successItem, setSuccessItem] = useState<string | null>(null);
+  const [hospitalEldersCount, setHospitalEldersCount] = useState<number>(80);
+  const [hospitalFrameRatio, setHospitalFrameRatio] = useState<number>(100);
+  const [copiedHospitalMemo, setCopiedHospitalMemo] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
 
   // Poetic Moments Poster state
   const [selectedPostcardId, setSelectedPostcardId] = useState<string>(availablePostcards[0]?.id || '');
@@ -210,6 +257,7 @@ export const EmbodiedShopModal: React.FC<EmbodiedShopModalProps> = ({
 
   // Refresh or generate QR code when selected postcard changes or QR target mode changes
   useEffect(() => {
+    if (!isOpen) return;
     let isMounted = true;
     const updateQR = async () => {
       if (!selectedPostcard) return;
@@ -226,7 +274,7 @@ export const EmbodiedShopModal: React.FC<EmbodiedShopModalProps> = ({
     };
     updateQR();
     return () => { isMounted = false; };
-  }, [selectedPostcard, qrTargetMode]);
+  }, [isOpen, selectedPostcard, qrTargetMode]);
 
   // Handraw art gallery customization state
   const [selectedShopHandrawStyle, setSelectedShopHandrawStyle] = useState<HandrawStyle>(HANDRAW_STYLES[0]);
@@ -236,6 +284,8 @@ export const EmbodiedShopModal: React.FC<EmbodiedShopModalProps> = ({
   const [calcYearBooks, setCalcYearBooks] = useState(30);
   const [calcPartnerCafes, setCalcPartnerCafes] = useState(6);
   const [calcProSubs, setCalcProSubs] = useState(80);
+
+  if (!isOpen) return null;
 
   const estimatedRevenue = 
     calcMonthlyPostcards * 9.9 + 
@@ -585,7 +635,8 @@ export const EmbodiedShopModal: React.FC<EmbodiedShopModalProps> = ({
         {/* Categories Bar */}
         <div className="px-6 pt-4 border-b border-[#242321] flex items-center gap-2 overflow-x-auto">
           {[
-            { id: 'poster', label: '✨ 朋友圈诗意画报 (裂变神器)' },
+            { id: 'poster', label: '✨ 朋友圈诗意画报' },
+            { id: 'hospital', label: '🏥 医院银发公益专案' },
             { id: 'handraw', label: '🎨 278号手绘原画礼盒 (¥128)' },
             { id: 'all', label: '全部增值项目' },
             { id: 'physical', label: '实体纸质慢递 (¥9.9)' },
@@ -597,7 +648,7 @@ export const EmbodiedShopModal: React.FC<EmbodiedShopModalProps> = ({
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`pb-3 px-2 text-xs font-serif-sc whitespace-nowrap transition-colors relative flex items-center gap-1.5 ${
+              className={`pb-3 px-2 text-xs font-serif-sc whitespace-nowrap shrink-0 transition-colors relative flex items-center gap-1.5 ${
                 activeTab === tab.id ? 'text-[#f0ebd9] font-medium' : 'text-[#8c8475] hover:text-[#ded8cb]'
               }`}
             >
@@ -1077,8 +1128,190 @@ export const EmbodiedShopModal: React.FC<EmbodiedShopModalProps> = ({
             </div>
           )}
 
+          {/* ================= TAB 2B: 基层医院 · 银发山河公益专案 ================= */}
+          {activeTab === 'hospital' && (
+            <div className="space-y-6 animate-fade-in">
+              {/* Overview Banner */}
+              <div className="p-5 bg-[#1a1814] border border-[#52452f] rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-mono-data text-[#d4af37] uppercase tracking-wider">
+                    <span>HOSPITAL SILVER WELFARE PARTNERSHIP</span>
+                    <span aria-hidden="true">·</span>
+                    <span>基层医院 80+ 敬老公益定制套件</span>
+                  </div>
+                  <h4 className="text-base sm:text-lg font-serif-sc font-bold text-[#f7f2e7]">
+                    《银发山河》院内敬老传家卡公益合作方案
+                  </h4>
+                  <p className="text-xs sm:text-sm font-serif-sc text-[#bdb4a4] leading-relaxed max-w-2xl">
+                    正面将长辈近照自然融入天安门、长城、漓江或故乡麦田，柔化病房感、彰显祖国与时代对一生的托举；背面以大字号留存“传家家书”与可扫码长存的原声乡音。支持院内纯本地离线部署，单张公益冲印低至 ¥2.8。
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row md:flex-col gap-2 shrink-0">
+                  {onOpenSilverStudio && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenSilverStudio();
+                      }}
+                      className="px-4 py-2.5 bg-[#e6c382] hover:bg-[#edd29b] text-[#141416] text-xs font-serif-sc font-semibold rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>立即体验银发山河工坊 →</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const framesNeeded = Math.round((hospitalEldersCount * hospitalFrameRatio) / 100);
+                      const totalBudget = Math.round(hospitalEldersCount * 2.8 + framesNeeded * 16);
+                      const memo = `【基层医院「银发山河」敬老明信片公益项目立项摘要】\n1. 服务对象：本院及辖区 80 岁以上住院/居家养老长辈（首批预计 ${hospitalEldersCount} 位）。\n2. 形式与温度：正面由医护协助采集近照，艺术融入天安门、万里长城等祖国大好河山，致敬长辈一生奉献；背面以大字号留存家族寄语与原声乡音二维码，供子女永久留念。\n3. 隐私与安全：纯本地/院内浏览器离线生成与排版，长辈肖像及原声不上传第三方公共云端。\n4. 经费测算：按公益冲印 ¥2.8/张（350g特种棉卡）+ 实木床头展架 ${framesNeeded} 套（¥16/个）计算，整批公益预算约 ¥${totalBudget.toLocaleString()}（平均每位长辈仅约 ¥${Math.round(totalBudget / Math.max(1, hospitalEldersCount))}）。`;
+                      navigator.clipboard.writeText(memo).then(() => {
+                        setCopiedHospitalMemo(true);
+                        setTimeout(() => setCopiedHospitalMemo(false), 2800);
+                      });
+                    }}
+                    className="px-4 py-2 bg-[#23211c] hover:bg-[#2e2a23] border border-[#4a4030] text-[#ede6d8] text-xs font-serif-sc rounded-xl transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                  >
+                    <Copy className="w-3.5 h-3.5 text-[#e6c382]" />
+                    <span>{copiedHospitalMemo ? '立项摘要已复制 ✓' : '复制院长立项书摘要'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Hospital Budget & Impact Estimator */}
+              <div className="p-5 bg-[#18191c] border border-[#2d2b25] rounded-2xl space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-serif-sc font-semibold text-[#f5efe4] flex items-center gap-2">
+                    <Calculator className="w-4 h-4 text-[#e6c382]" />
+                    <span>院内敬老公益采购与预算估算（工会社团 / 慈善基金适用）</span>
+                  </span>
+                  <span className="text-xs font-mono-data text-[#9c9486]">
+                    UNIT PRINT: ¥2.8 / SHEET
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+                  <div className="p-3.5 bg-[#121316] border border-[#292722] rounded-xl space-y-2">
+                    <div className="flex items-center justify-between text-xs font-serif-sc">
+                      <span className="text-[#ded8cb]">覆盖 80+ 高龄长辈人数</span>
+                      <span className="font-mono-data text-[#e6c382]">{hospitalEldersCount} 位</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="20"
+                      max="500"
+                      step="10"
+                      value={hospitalEldersCount}
+                      onChange={(e) => setHospitalEldersCount(Number(e.target.value))}
+                      className="w-full accent-[#e6c382]"
+                    />
+                    <span className="text-[11px] text-[#8c8475] font-serif-sc block">
+                      双面 350g 特种棉卡冲印 ¥2.8 / 位
+                    </span>
+                  </div>
+
+                  <div className="p-3.5 bg-[#121316] border border-[#292722] rounded-xl space-y-2">
+                    <div className="flex items-center justify-between text-xs font-serif-sc">
+                      <span className="text-[#ded8cb]">实木床头相框加配比例</span>
+                      <span className="font-mono-data text-[#e6c382]">{hospitalFrameRatio}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="10"
+                      value={hospitalFrameRatio}
+                      onChange={(e) => setHospitalFrameRatio(Number(e.target.value))}
+                      className="w-full accent-[#e6c382]"
+                    />
+                    <span className="text-[11px] text-[#8c8475] font-serif-sc block">
+                      加配实木桌面磁吸卡座 ¥16 / 个（可循环留念）
+                    </span>
+                  </div>
+
+                  <div className="p-4 bg-[#201c16] border border-[#614e30] rounded-xl flex flex-col justify-center">
+                    <span className="text-[11px] font-mono-data text-[#d4af37] uppercase tracking-wider">
+                      ESTIMATED WELFARE BUDGET
+                    </span>
+                    <div className="text-2xl sm:text-3xl font-mono-data font-bold text-[#f7f2e7] mt-1 tabular-nums">
+                      ¥{Math.round(hospitalEldersCount * 2.8 + Math.round((hospitalEldersCount * hospitalFrameRatio) / 100) * 16).toLocaleString()}
+                    </div>
+                    <span className="text-xs font-serif-sc text-[#bcb3a4] mt-1">
+                      折合每位长辈传家全套约 ¥{Math.round((hospitalEldersCount * 2.8 + Math.round((hospitalEldersCount * hospitalFrameRatio) / 100) * 16) / hospitalEldersCount)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Hospital Institutional Kit Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {PRODUCTS.filter((p) => p.category === 'hospital').map((product) => (
+                  <div
+                    key={product.id}
+                    className="bg-[#18191c] border border-[#2b2a26] hover:border-[#a88243] rounded-2xl overflow-hidden flex flex-col justify-between transition-all"
+                  >
+                    <div className="p-5 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <span className="text-[10px] font-mono-data text-[#d4af37] uppercase tracking-wider block">
+                            {product.margin}
+                          </span>
+                          <h4 className="text-base font-serif-sc font-semibold text-[#f5eedc] mt-0.5">
+                            {product.name}
+                          </h4>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="text-base font-mono-data font-bold text-[#e6c382]">
+                            {product.price}
+                          </span>
+                          <span className="text-[10px] text-[#8c8475] block mt-0.5">
+                            成本 {product.cost}
+                          </span>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-[#bcb5a7] font-serif-sc leading-relaxed">
+                        {product.tagline}
+                      </p>
+
+                      <div className="space-y-1.5 pt-2 border-t border-[#242321]">
+                        {product.features.map((feat, i) => (
+                          <div key={i} className="flex items-start gap-2 text-xs font-serif-sc text-[#ded8cb]">
+                            <Check className="w-3.5 h-3.5 text-[#e6c382] shrink-0 mt-0.5" />
+                            <span>{feat}</span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="pt-2 text-[11px] font-mono-data text-[#8c8475]">
+                        规格：{product.specs}
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-[#141517] border-t border-[#242321] flex items-center justify-between">
+                      <span className="text-[11px] font-serif-sc text-[#8c8475]">
+                        支持对公发票 · 院内局域网离线打包
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleSimulatePurchase(product.name)}
+                        className="px-4 py-1.5 bg-[#e6c382] hover:bg-[#edd49d] active:scale-[0.98] text-[#141416] text-xs font-serif-sc font-semibold rounded-lg transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                      >
+                        <Building2 className="w-3.5 h-3.5" />
+                        <span>{product.actionText}</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* ================= TAB 2: 全部增值项目 & 列表 ================= */}
-          {activeTab !== 'poster' && activeTab !== 'handraw' && activeTab !== 'calc' && (
+          {activeTab !== 'poster' && activeTab !== 'handraw' && activeTab !== 'hospital' && activeTab !== 'calc' && (
             <div className="space-y-6">
               {/* Highlight Banner to discover the Poetic Poster */}
               <div 

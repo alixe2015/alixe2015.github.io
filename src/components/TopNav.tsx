@@ -1,14 +1,13 @@
 import React from 'react';
-import { Sparkles, Calendar, Disc3, Compass, Plus, Building2, Gift, Cloud, Wind } from 'lucide-react';
+import { Plus } from 'lucide-react';
+
+export type NavTab = 'today' | 'archive' | 'voicereel' | 'silver';
 
 interface TopNavProps {
-  activeTab: 'today' | 'archive' | 'voicereel' | 'philosophy';
-  setActiveTab: (tab: 'today' | 'archive' | 'voicereel' | 'philosophy') => void;
+  activeTab: NavTab;
+  setActiveTab: (tab: NavTab) => void;
   onOpenCreate: () => void;
-  onOpenExhibitionKit?: () => void;
   onOpenShop: () => void;
-  onOpenGoogleDrive: () => void;
-  onOpenBreathwork?: () => void;
   entriesCount: number;
 }
 
@@ -17,124 +16,94 @@ export const TopNav: React.FC<TopNavProps> = ({
   setActiveTab,
   onOpenCreate,
   onOpenShop,
-  onOpenGoogleDrive,
-  onOpenBreathwork,
   entriesCount,
 }) => {
+  const navItems: { id: NavTab; label: string }[] = [
+    { id: 'today', label: '每日明信片' },
+    { id: 'archive', label: `心情年鉴 (${entriesCount})` },
+    { id: 'voicereel', label: '声音胶卷' },
+    { id: 'silver', label: '银发公益' },
+  ];
+
   return (
-    <header className="sticky top-0 z-40 bg-[#0c0d0e]/90 backdrop-blur-md border-b border-[#222326]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Brand title, one line wordmark */}
-        <div 
+    <header className="sticky top-0 z-40 bg-[#faf6ef]/85 dark:bg-[#14121e]/80 backdrop-blur-md border-b border-[#e4dac8] dark:border-[#2c273a] transition-colors">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+        {/* Zone 1: Single-line Brand Wordmark */}
+        <button
+          type="button"
           onClick={() => setActiveTab('today')}
-          className="flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 group"
+          className="font-serif-sc font-semibold tracking-tight text-lg text-[#241e18] dark:text-[#f5eff2] hover:opacity-80 transition-opacity whitespace-nowrap shrink-0"
         >
-          <div className="w-8 h-8 rounded-full bg-[#1e1c18] border border-[#d4af37]/40 flex items-center justify-center text-[#e8c37d] group-hover:border-[#e8c37d] transition-colors">
-            <span className="font-serif-sc text-sm font-semibold">回</span>
-          </div>
-          <span className="font-serif-sc font-medium tracking-tight text-lg text-[#ede8de] group-hover:text-white transition-colors">
-            具身回响
-          </span>
-          <span className="hidden sm:inline text-xs font-mono-data text-[#8a857b] tracking-wider ml-1">
-            EMBODIED ECHO
-          </span>
-        </div>
+          具身回响
+        </button>
 
-        {/* Zone 2: 4 concise single-line nav links */}
-        <nav className="hidden md:flex items-center gap-7 text-sm font-serif-sc tracking-wide text-[#9d978a]">
-          <button
-            onClick={() => setActiveTab('today')}
-            className={`whitespace-nowrap shrink-0 transition-colors py-1 relative ${
-              activeTab === 'today' ? 'text-[#f5ede0] font-semibold' : 'hover:text-[#ded8cb]'
-            }`}
-          >
-            每日明信片
-            {activeTab === 'today' && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#d4af37]" />
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('archive')}
-            className={`whitespace-nowrap shrink-0 transition-colors py-1 relative flex items-center gap-1.5 ${
-              activeTab === 'archive' ? 'text-[#f5ede0] font-semibold' : 'hover:text-[#ded8cb]'
-            }`}
-          >
-            <Calendar className="w-3.5 h-3.5 opacity-70" />
-            <span>心情年鉴</span>
-            <span className="text-[11px] font-mono-data text-[#d4af37] opacity-80">({entriesCount})</span>
-            {activeTab === 'archive' && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#d4af37]" />
-            )}
-          </button>
+        {/* Zone 2: 5 concise single-line text nav links */}
+        <nav className="hidden md:flex items-center gap-7 text-sm font-serif-sc text-[#6e6459] dark:text-[#b2a8bc]">
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`whitespace-nowrap shrink-0 py-1 relative transition-colors ${
+                  isActive
+                    ? 'text-[#241e18] dark:text-[#fff7fa] font-semibold'
+                    : 'hover:text-[#241e18] dark:hover:text-[#f3eaf0]'
+                }`}
+              >
+                {item.label}
+                {isActive && (
+                  <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#b85a79] dark:bg-[#f2b8ca]" />
+                )}
+              </button>
+            );
+          })}
 
           <button
-            onClick={() => setActiveTab('voicereel')}
-            className={`whitespace-nowrap shrink-0 transition-colors py-1 relative flex items-center gap-1.5 ${
-              activeTab === 'voicereel' ? 'text-[#f5ede0] font-semibold' : 'hover:text-[#ded8cb]'
-            }`}
+            type="button"
+            onClick={onOpenShop}
+            className="whitespace-nowrap shrink-0 py-1 hover:text-[#241e18] dark:hover:text-[#f3eaf0] transition-colors"
           >
-            <Disc3 className="w-3.5 h-3.5 opacity-70" />
-            <span>声音胶卷</span>
-            {activeTab === 'voicereel' && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#d4af37]" />
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('philosophy')}
-            className={`whitespace-nowrap shrink-0 transition-colors py-1 relative flex items-center gap-1.5 ${
-              activeTab === 'philosophy' ? 'text-[#f5ede0] font-semibold' : 'hover:text-[#ded8cb]'
-            }`}
-          >
-            <Compass className="w-3.5 h-3.5 opacity-70" />
-            <span>具身宣言</span>
-            {activeTab === 'philosophy' && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#d4af37]" />
-            )}
+            心绪商店
           </button>
         </nav>
 
-        {/* Zone 3: Actions */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          {onOpenBreathwork && (
-            <button
-              onClick={onOpenBreathwork}
-              className="px-2.5 py-2 text-xs font-serif-sc text-amber-200/90 bg-[#1e1c17] hover:bg-[#28251e] border border-amber-900/30 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-              title="开启身心共振呼吸引导 (HRV / 4-7-8)"
-            >
-              <Wind className="w-3.5 h-3.5 text-[#e6c382]" />
-              <span className="hidden sm:inline">呼吸定锚</span>
-            </button>
-          )}
-
+        {/* Zone 3: Single Primary Action */}
+        <div className="flex items-center shrink-0">
           <button
-            onClick={onOpenGoogleDrive}
-            className="px-2.5 py-2 text-xs font-serif-sc text-blue-300 bg-blue-950/30 hover:bg-blue-900/40 border border-blue-800/40 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-            title="Google Drive 云端同步与安全备份"
-          >
-            <Cloud className="w-3.5 h-3.5 text-blue-400" />
-            <span className="hidden sm:inline">Drive 备份</span>
-          </button>
-
-          <button
-            onClick={onOpenShop}
-            className="px-3 py-2 text-xs font-serif-sc text-[#edd8b4] bg-[#1e1c18] hover:bg-[#28241e] border border-[#473f32] rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-            title="查看实体冲印、年度画册与商业变现"
-          >
-            <Gift className="w-3.5 h-3.5 text-[#e6c382]" />
-            <span>心绪商店</span>
-          </button>
-
-          <button
+            type="button"
             onClick={onOpenCreate}
-            className="px-4 py-2 text-xs font-serif-sc font-medium tracking-wide text-[#141416] bg-[#e6c382] hover:bg-[#edd29b] active:scale-[0.98] rounded-lg transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="px-4 py-2 text-xs font-serif-sc font-medium text-[#faf6ef] dark:text-[#19131d] bg-[#2a211d] dark:bg-[#f4c6d5] hover:bg-[#3b2f2a] dark:hover:bg-[#fad5e1] active:scale-[0.98] rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>晒今日切片</span>
+            <span>记录此刻</span>
           </button>
         </div>
       </div>
+
+      {/* Compact mobile navigation row */}
+      <nav className="md:hidden border-t border-[#e8dfd0] dark:border-[#242031] px-4 py-2 flex items-center gap-5 overflow-x-auto text-xs font-serif-sc text-[#6e6459] dark:text-[#b2a8bc]">
+        {navItems.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setActiveTab(item.id)}
+            className={`whitespace-nowrap shrink-0 py-0.5 ${
+              activeTab === item.id ? 'text-[#a34866] dark:text-[#f4c6d5] font-semibold' : ''
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={onOpenShop}
+          className="whitespace-nowrap shrink-0 py-0.5"
+        >
+          心绪商店
+        </button>
+      </nav>
     </header>
   );
 };

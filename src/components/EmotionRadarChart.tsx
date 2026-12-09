@@ -154,60 +154,60 @@ export const EmotionRadarChart: React.FC<EmotionRadarChartProps> = ({
     .sort((a, b) => a.date.localeCompare(b.date));
 
   return (
-    <div className="bg-[#141517] border border-[#2a2925] rounded-2xl p-6 sm:p-8 space-y-8">
+    <div className="bg-[#fffcf7]/95 dark:bg-[#191624]/92 border border-[#e3d9c8] dark:border-[#2e293d] rounded-2xl p-6 sm:p-8 space-y-8 shadow-sm">
       {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#242321] pb-5">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#e8dfd0] dark:border-[#2c2738] pb-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-mono-data text-[#d4af37] tracking-wider uppercase mb-1">
+          <div className="flex items-center gap-2 text-xs font-mono-data text-[#a34866] dark:text-[#f2b8ca] tracking-wider uppercase mb-1">
             <Sparkles className="w-3.5 h-3.5" />
             <span>EMOTIONAL SPECTRUM RADAR · 情绪脉络雷达</span>
           </div>
-          <h3 className="text-xl sm:text-2xl font-serif-sc font-semibold text-[#f0ebe1]">
+          <h3 className="text-xl sm:text-2xl font-serif-sc font-semibold text-[#241e18] dark:text-[#fbf4f6]">
             年度情感关键词演化雷达
           </h3>
-          <p className="text-xs text-[#8c8475] font-serif-sc mt-1">
+          <p className="text-xs text-[#6e6459] dark:text-[#a89eb2] font-serif-sc mt-1">
             通过每日发布的心绪词与感官自白，直观呈现你在六大情感维度的能量变化与心绪流转
           </p>
         </div>
 
         {/* View Mode Switcher */}
-        <div className="flex items-center gap-1.5 p-1 bg-[#1a1b1e] rounded-lg border border-[#2b2a27]">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#f0e8da] dark:bg-[#231e30] rounded-lg border border-[#dfd3bf] dark:border-[#342e47]">
           <button
             onClick={() => setViewMode('compare')}
-            className={`px-2.5 py-1 text-xs font-serif-sc rounded-md transition-all ${
+            className={`px-2.5 py-1 text-xs font-serif-sc rounded-md transition-all whitespace-nowrap shrink-0 ${
               viewMode === 'compare'
-                ? 'bg-[#2e2a22] text-[#ecd4a4] font-medium shadow-sm'
-                : 'text-[#8f8779] hover:text-[#ded8cb]'
+                ? 'bg-white dark:bg-[#332944] text-[#241e18] dark:text-[#fce0e8] font-medium shadow-sm'
+                : 'text-[#6e6459] dark:text-[#9c92a8] hover:text-[#241e18] dark:hover:text-[#ded8cb]'
             }`}
           >
             上半年 vs 下半年对比
           </button>
           <button
             onClick={() => setViewMode('h1')}
-            className={`px-2.5 py-1 text-xs font-serif-sc rounded-md transition-all ${
+            className={`px-2.5 py-1 text-xs font-serif-sc rounded-md transition-all whitespace-nowrap shrink-0 ${
               viewMode === 'h1'
-                ? 'bg-[#2e2a22] text-[#ecd4a4] font-medium shadow-sm'
-                : 'text-[#8f8779] hover:text-[#ded8cb]'
+                ? 'bg-white dark:bg-[#332944] text-[#241e18] dark:text-[#fce0e8] font-medium shadow-sm'
+                : 'text-[#6e6459] dark:text-[#9c92a8] hover:text-[#241e18] dark:hover:text-[#ded8cb]'
             }`}
           >
             上半年 (春暖与试探)
           </button>
           <button
             onClick={() => setViewMode('h2')}
-            className={`px-2.5 py-1 text-xs font-serif-sc rounded-md transition-all ${
+            className={`px-2.5 py-1 text-xs font-serif-sc rounded-md transition-all whitespace-nowrap shrink-0 ${
               viewMode === 'h2'
-                ? 'bg-[#2e2a22] text-[#ecd4a4] font-medium shadow-sm'
-                : 'text-[#8f8779] hover:text-[#ded8cb]'
+                ? 'bg-white dark:bg-[#332944] text-[#241e18] dark:text-[#fce0e8] font-medium shadow-sm'
+                : 'text-[#6e6459] dark:text-[#9c92a8] hover:text-[#241e18] dark:hover:text-[#ded8cb]'
             }`}
           >
             下半年 (潮汐与释怀)
           </button>
           <button
             onClick={() => setViewMode('total')}
-            className={`px-2.5 py-1 text-xs font-serif-sc rounded-md transition-all ${
+            className={`px-2.5 py-1 text-xs font-serif-sc rounded-md transition-all whitespace-nowrap shrink-0 ${
               viewMode === 'total'
-                ? 'bg-[#2e2a22] text-[#ecd4a4] font-medium shadow-sm'
-                : 'text-[#8f8779] hover:text-[#ded8cb]'
+                ? 'bg-white dark:bg-[#332944] text-[#241e18] dark:text-[#fce0e8] font-medium shadow-sm'
+                : 'text-[#6e6459] dark:text-[#9c92a8] hover:text-[#241e18] dark:hover:text-[#ded8cb]'
             }`}
           >
             全年综合能量
@@ -238,7 +238,7 @@ export const EmotionRadarChart: React.FC<EmotionRadarChartProps> = ({
                     <path
                       d={ringPath}
                       fill="none"
-                      stroke="#272623"
+                      className="stroke-[#dfd4c2] dark:stroke-[#2c273a]"
                       strokeWidth={idx === 3 ? 1.5 : 1}
                       strokeDasharray={idx === 3 ? 'none' : '3 3'}
                     />
@@ -246,7 +246,7 @@ export const EmotionRadarChart: React.FC<EmotionRadarChartProps> = ({
                       <text
                         x={center + 4}
                         y={center - radius * level + 12}
-                        fill="#545048"
+                        className="fill-[#8f8477] dark:fill-[#6f677c]"
                         fontSize="9"
                         fontFamily="Space Mono"
                       >
@@ -270,9 +270,10 @@ export const EmotionRadarChart: React.FC<EmotionRadarChartProps> = ({
                       y1={center}
                       x2={end.x}
                       y2={end.y}
-                      stroke={isHovered ? '#d4af37' : '#33312c'}
+                      className={`transition-colors ${
+                        isHovered ? 'stroke-[#b85a79] dark:stroke-[#f2b8ca]' : 'stroke-[#d8ccb8] dark:stroke-[#342e44]'
+                      }`}
                       strokeWidth={isHovered ? 1.5 : 1}
-                      className="transition-colors"
                     />
 
                     {/* Axis Labels */}
@@ -282,7 +283,9 @@ export const EmotionRadarChart: React.FC<EmotionRadarChartProps> = ({
                       textAnchor="middle"
                       dominantBaseline="central"
                       className={`text-xs font-serif-sc transition-colors ${
-                        isHovered ? 'fill-[#f2ede4] font-semibold' : 'fill-[#9c9384]'
+                        isHovered
+                          ? 'fill-[#241e18] dark:fill-[#fbf4f6] font-semibold'
+                          : 'fill-[#6e6459] dark:fill-[#a89eb2]'
                       }`}
                       fontSize="12"
                     >
@@ -380,18 +383,18 @@ export const EmotionRadarChart: React.FC<EmotionRadarChartProps> = ({
           </div>
 
           {/* Color Legend (Anti-Slop: clean inline separators) */}
-          <div className="flex items-center gap-6 text-xs font-serif-sc text-[#8c8475] mt-2">
+          <div className="flex items-center gap-6 text-xs font-serif-sc text-[#6e6459] dark:text-[#a89eb2] mt-2">
             {(viewMode === 'compare' || viewMode === 'h1') && (
               <span className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-[#d4af37]" />
-                <span className="text-[#ded8cb]">上半年 (春/夏) · 勇气与探寻</span>
+                <span className="text-[#3d342c] dark:text-[#ded8cb]">上半年 (春/夏) · 勇气与探寻</span>
               </span>
             )}
             {viewMode === 'compare' && <span aria-hidden="true">·</span>}
             {(viewMode === 'compare' || viewMode === 'h2') && (
               <span className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-[#38bdf8]" />
-                <span className="text-[#ded8cb]">下半年 (秋/冬) · 释然与深沉</span>
+                <span className="text-[#3d342c] dark:text-[#ded8cb]">下半年 (秋/冬) · 释然与深沉</span>
               </span>
             )}
           </div>
@@ -400,29 +403,29 @@ export const EmotionRadarChart: React.FC<EmotionRadarChartProps> = ({
         {/* Right Column: Dynamic Insight & Keyword Anatomy */}
         <div className="lg:col-span-5 space-y-5">
           {/* Active Hover Dimension Details */}
-          <div className="bg-[#1a1b1e] border border-[#2d2c28] rounded-xl p-5 space-y-3">
+          <div className="bg-[#f4ede2] dark:bg-[#231e30] border border-[#e3d9c8] dark:border-[#342e47] rounded-xl p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono-data text-[#d4af37]">
+              <span className="text-xs font-mono-data text-[#a34866] dark:text-[#f2b8ca]">
                 {hoveredAxis ? 'FOCUS DIMENSION' : 'ANNUAL EMOTION SHIFT'}
               </span>
-              <span className="text-xs font-serif-sc text-[#8c8475]">
+              <span className="text-xs font-serif-sc text-[#756b60] dark:text-[#a89eb2]">
                 {hoveredAxis ? '鼠标悬停轴向' : '脉络总结'}
               </span>
             </div>
 
-            <h4 className="text-lg font-serif-sc font-medium text-[#f0ebe1]">
+            <h4 className="text-lg font-serif-sc font-medium text-[#241e18] dark:text-[#fbf4f6]">
               {hoveredAxis ? hoveredAxis.label : '从「勇敢试探」走向「从容释怀」'}
             </h4>
 
-            <p className="text-xs font-serif-sc text-[#a89e8e] leading-relaxed">
+            <p className="text-xs font-serif-sc text-[#4d4339] dark:text-[#cbc1d4] leading-relaxed">
               {hoveredAxis
                 ? hoveredAxis.description
                 : '通过对比上半年与下半年雷达可见：你在年初表现出极高的「勇气冒险」与「微涩低回」，经历了辞职与环境变动；而在入秋与年末，雷达在「宁静释然」与「旷达沉思」维度显著扩张，展现了生命在真实经历波澜后的自愈与沉淀。'}
             </p>
 
             {hoveredAxis && (
-              <div className="pt-2 border-t border-[#262521] space-y-1.5">
-                <span className="text-[11px] font-serif-sc text-[#8c8475] block">
+              <div className="pt-2 border-t border-[#e3d9c8] dark:border-[#312b42] space-y-1.5">
+                <span className="text-[11px] font-serif-sc text-[#756b60] dark:text-[#a89eb2] block">
                   该维度相关生活切片：
                 </span>
                 <div className="space-y-1">
@@ -436,12 +439,12 @@ export const EmotionRadarChart: React.FC<EmotionRadarChartProps> = ({
                     .map((item) => (
                       <div
                         key={item.id}
-                        className="flex items-center justify-between text-xs font-serif-sc text-[#ded8cb] bg-[#141416] p-2 rounded"
+                        className="flex items-center justify-between text-xs font-serif-sc text-[#241e18] dark:text-[#ded8cb] bg-[#fffcf7] dark:bg-[#191624] p-2 rounded"
                       >
                         <span className="truncate pr-2">
                           {item.date} · {item.title}
                         </span>
-                        <span className="text-[#d4af37] font-mono-data text-[11px] shrink-0">
+                        <span className="text-[#a34866] dark:text-[#f2b8ca] font-mono-data text-[11px] shrink-0">
                           {item.moodTag}
                         </span>
                       </div>
@@ -453,26 +456,26 @@ export const EmotionRadarChart: React.FC<EmotionRadarChartProps> = ({
 
           {/* Key Metric Insights */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3.5 bg-[#17181a] border border-[#262522] rounded-xl">
-              <span className="text-[11px] font-serif-sc text-[#8c8475] block">
+            <div className="p-3.5 bg-[#f4ede2] dark:bg-[#211c2d] border border-[#e3d9c8] dark:border-[#342e47] rounded-xl">
+              <span className="text-[11px] font-serif-sc text-[#6e6459] dark:text-[#a89eb2] block">
                 下半年释然感增幅
               </span>
-              <span className="text-2xl font-mono-data font-semibold text-[#d4af37] tabular-nums">
+              <span className="text-2xl font-mono-data font-semibold text-[#a34866] dark:text-[#f2b8ca] tabular-nums">
                 +42%
               </span>
-              <span className="text-[10px] font-serif-sc text-[#6b655b] mt-0.5 block">
+              <span className="text-[10px] font-serif-sc text-[#8c8276] dark:text-[#7f768c] mt-0.5 block">
                 从焦虑紧绷走向安然自洽
               </span>
             </div>
 
-            <div className="p-3.5 bg-[#17181a] border border-[#262522] rounded-xl">
-              <span className="text-[11px] font-serif-sc text-[#8c8475] block">
+            <div className="p-3.5 bg-[#f4ede2] dark:bg-[#211c2d] border border-[#e3d9c8] dark:border-[#342e47] rounded-xl">
+              <span className="text-[11px] font-serif-sc text-[#6e6459] dark:text-[#a89eb2] block">
                 情感关键词丰富度
               </span>
-              <span className="text-2xl font-mono-data font-semibold text-sky-300 tabular-nums">
+              <span className="text-2xl font-mono-data font-semibold text-sky-700 dark:text-sky-300 tabular-nums">
                 {allKeywords.length} 个
               </span>
-              <span className="text-[10px] font-serif-sc text-[#6b655b] mt-0.5 block">
+              <span className="text-[10px] font-serif-sc text-[#8c8276] dark:text-[#7f768c] mt-0.5 block">
                 未被千篇一律的逻辑掩盖
               </span>
             </div>
@@ -481,15 +484,15 @@ export const EmotionRadarChart: React.FC<EmotionRadarChartProps> = ({
       </div>
 
       {/* Bottom Timeline: Emotional Keyword Evolution Stream (用户每日发布内容中的情感关键词变化) */}
-      <div className="pt-6 border-t border-[#242321] space-y-3">
-        <div className="flex items-center justify-between">
+      <div className="pt-6 border-t border-[#e8dfd0] dark:border-[#2c2738] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-[#d4af37]" />
-            <h4 className="text-sm font-serif-sc font-medium text-[#f0ebe1]">
+            <TrendingUp className="w-4 h-4 text-[#a34866] dark:text-[#f2b8ca]" />
+            <h4 className="text-sm font-serif-sc font-medium text-[#241e18] dark:text-[#fbf4f6]">
               每日情感关键词时间谱 · 见证一整年的心境演化
             </h4>
           </div>
-          <span className="text-[11px] font-serif-sc text-[#8c8475]">
+          <span className="text-[11px] font-serif-sc text-[#6e6459] dark:text-[#a89eb2]">
             从左至右时间流淌 · 点击标签可在上方查阅该日切片
           </span>
         </div>
@@ -506,28 +509,28 @@ export const EmotionRadarChart: React.FC<EmotionRadarChartProps> = ({
                 onClick={() => onSelectKeyword && onSelectKeyword(item.tag)}
                 className={`group px-3 py-1.5 rounded-lg border transition-all cursor-pointer flex items-center gap-2 ${
                   isWarm
-                    ? 'bg-[#1e1c18] border-[#473f32] hover:border-[#d4af37]'
+                    ? 'bg-[#fbf2e4] dark:bg-[#2a212c] border-[#e6cfa8] dark:border-[#4b384a] hover:border-[#b85a79] dark:hover:border-[#f2b8ca]'
                     : isCool
-                    ? 'bg-[#151a22] border-[#253242] hover:border-sky-400'
-                    : 'bg-[#17171a] border-[#2b2a26] hover:border-[#7d7568]'
+                    ? 'bg-[#eef4fa] dark:bg-[#192030] border-[#c7d9ec] dark:border-[#2c3c56] hover:border-sky-500 dark:hover:border-sky-400'
+                    : 'bg-[#f4ede2] dark:bg-[#211c2d] border-[#dfd3bf] dark:border-[#342e47] hover:border-[#9e8e7a] dark:hover:border-[#6e6282]'
                 }`}
                 title={`${item.date} · ${item.title}`}
               >
-                <span className="text-[10px] font-mono-data text-[#8c8475]">
+                <span className="text-[10px] font-mono-data text-[#756b60] dark:text-[#a89eb2]">
                   {item.date.slice(5)}
                 </span>
                 <span
                   className={`text-xs font-serif-sc font-medium ${
                     isWarm
-                      ? 'text-[#f0d49e]'
+                      ? 'text-[#8c4f1d] dark:text-[#f7cfdc]'
                       : isCool
-                      ? 'text-sky-300'
-                      : 'text-[#d6cfc2]'
+                      ? 'text-sky-800 dark:text-sky-300'
+                      : 'text-[#3d342c] dark:text-[#d8cedf]'
                   }`}
                 >
                   {item.tag}
                 </span>
-                <span className="text-[10px] font-mono-data opacity-50 group-hover:opacity-100 transition-opacity text-[#a89e8e]">
+                <span className="text-[10px] font-mono-data opacity-65 group-hover:opacity-100 transition-opacity text-[#6e6459] dark:text-[#a89eb2]">
                   {item.temp}°
                 </span>
               </div>

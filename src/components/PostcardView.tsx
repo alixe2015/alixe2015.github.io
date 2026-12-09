@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { PostcardEntry, PostcardTheme } from '../types';
 import { 
   RotateCw, 
@@ -17,9 +17,7 @@ import {
   Wind,
   Fingerprint,
   Layers,
-  Eye,
-  Sliders,
-  Image as ImageIcon
+  MoreHorizontal
 } from 'lucide-react';
 import { VoiceRecorder } from './VoiceRecorder';
 import { PostcardBeautifyStudio } from './PostcardBeautifyStudio';
@@ -50,12 +48,19 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
   const [isFlipped, setIsFlipped] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState<PostcardTheme>(postcard.theme || 'warm-paper');
   const [isExporting, setIsExporting] = useState(false);
+  const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
   const [isBeautifyOpen, setIsBeautifyOpen] = useState(false);
   const [isPhysicalOrderOpen, setIsPhysicalOrderOpen] = useState(false);
   const [isSomaticOpen, setIsSomaticOpen] = useState(false);
   const [isScreenshotModalOpen, setIsScreenshotModalOpen] = useState(false);
   const [isFingerprintOpen, setIsFingerprintOpen] = useState(false);
   const [photoFilter, setPhotoFilter] = useState('none');
+
+  useEffect(() => {
+    setSelectedTheme(postcard.theme || 'warm-paper');
+    setIsFlipped(false);
+    setIsPhotoFlipped(false);
+  }, [postcard.id]);
 
   const isCurrentlyDeveloping = Boolean(
     postcard.isDeveloping && postcard.developedAt && Date.now() < postcard.developedAt
@@ -291,106 +296,131 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
 
   return (
     <div className="w-full max-w-4xl mx-auto">
-      {/* Action Toolbar above the card */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-5 px-1">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-serif-sc text-[#8f887b]">笺纸质感：</span>
-          <div className="flex items-center gap-1.5 p-1 bg-[#18191c] rounded-lg border border-[#2b2a27]">
-            {(Object.keys(themeStyles) as PostcardTheme[]).map((themeKey) => (
-              <button
-                key={themeKey}
-                onClick={() => handleThemeChange(themeKey)}
-                className={`px-2.5 py-1 text-xs font-serif-sc rounded-md transition-all ${
-                  selectedTheme === themeKey
-                    ? 'bg-[#2e2a22] text-[#ecd4a4] font-medium shadow-sm'
-                    : 'text-[#8f8779] hover:text-[#ded8cb]'
-                }`}
-              >
-                {themeStyles[themeKey].label}
-              </button>
-            ))}
-          </div>
+      {/* Clean Single-Row Action Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div className="flex items-center gap-1 p-1 bg-[#f0e8da]/90 dark:bg-[#191624]/90 rounded-lg border border-[#dfd3bf] dark:border-[#322c42]">
+          {(Object.keys(themeStyles) as PostcardTheme[]).map((themeKey) => (
+            <button
+              key={themeKey}
+              type="button"
+              onClick={() => handleThemeChange(themeKey)}
+              className={`px-2.5 py-1 text-xs font-serif-sc rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                selectedTheme === themeKey
+                  ? 'bg-white dark:bg-[#332944] text-[#241e18] dark:text-[#fce0e8] font-medium shadow-sm'
+                  : 'text-[#6e6459] dark:text-[#9c92a8] hover:text-[#241e18] dark:hover:text-[#ede8de]'
+              }`}
+            >
+              {themeStyles[themeKey].label}
+            </button>
+          ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 relative">
           <button
-            onClick={() => setIsBeautifyOpen(true)}
-            className="px-3 py-1.5 text-xs font-serif-sc text-[#edd8b4] bg-[#24211b] hover:bg-[#302b22] border border-[#544837] rounded-lg transition-colors flex items-center gap-1.5"
-            title="对随手拍照片进行胶片与艺术滤镜美化"
-          >
-            <Palette className="w-3.5 h-3.5 text-[#e6c382]" />
-            <span>光影美化工坊</span>
-          </button>
-
-          <button
-            onClick={() => setIsPhysicalOrderOpen(true)}
-            className="px-3 py-1.5 text-xs font-serif-sc text-[#f5eedc] bg-[#2a1a1c] hover:bg-[#382225] border border-rose-900/60 rounded-lg transition-colors flex items-center gap-1.5"
-            title="冲印真实纸质明信片寄给朋友或年末的自己"
-          >
-            <Mail className="w-3.5 h-3.5 text-rose-400" />
-            <span>慢递实体明信片 (¥9.9)</span>
-          </button>
-
-          <button
+            type="button"
             onClick={handleFlip}
-            className="px-3 py-1.5 text-xs font-serif-sc text-[#e8ded0] bg-[#22211e] hover:bg-[#2c2b27] border border-[#3d3a33] rounded-lg transition-colors flex items-center gap-1.5"
+            className="px-3.5 py-1.5 text-xs font-serif-sc text-[#2a211d] dark:text-[#f2ece1] bg-[#f4ede2]/95 dark:bg-[#1d192b]/95 hover:bg-[#eae0cf] dark:hover:bg-[#2a243b] border border-[#dcd0bc] dark:border-[#38314b] rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <RotateCw className="w-3.5 h-3.5" />
-            <span>{isFlipped ? '翻回正面（摄影画面）' : '翻至背面（声音与感受）'}</span>
-          </button>
-
-          {onOpenShop && (
-            <button
-              onClick={onOpenShop}
-              className="px-3 py-1.5 text-xs font-serif-sc text-[#edd8b4] bg-[#22211e] hover:bg-[#2c2a25] border border-[#544837] rounded-lg transition-colors flex items-center gap-1.5"
-              title="生成适合分享到朋友圈的9:16竖版诗意画报，自带二维码与具身标语"
-            >
-              <Share2 className="w-3.5 h-3.5 text-[#e6c382]" />
-              <span>朋友圈诗意画报</span>
-            </button>
-          )}
-
-          <button
-            onClick={() => setIsFingerprintOpen(true)}
-            className="px-3 py-1.5 text-xs font-serif-sc text-[#edd8b4] bg-[#22211e] hover:bg-[#2c2a25] border border-[#544837] rounded-lg transition-colors flex items-center gap-1.5"
-            title="查看此明信片的声音情绪指纹、声学读数并导出专属藏书票"
-          >
-            <Fingerprint className="w-3.5 h-3.5 text-[#e6c382]" />
-            <span>声音情绪指纹</span>
+            <span>{isFlipped ? '翻回正面' : '翻看背面声音'}</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setIsScreenshotModalOpen(true)}
-            className="px-3.5 py-1.5 text-xs font-serif-sc text-[#1a1815] bg-[#e6c382] hover:bg-[#edd49d] active:scale-[0.98] rounded-lg transition-all flex items-center gap-1.5 font-medium shadow-sm"
-            title="下载印刷级高清明信片（支持正面、背面或双面冲印拼版 PNG）"
+            className="px-3.5 py-1.5 text-xs font-serif-sc text-[#faf6ef] dark:text-[#19131d] bg-[#2a211d] dark:bg-[#f4c6d5] hover:bg-[#3b2f2a] dark:hover:bg-[#fad5e1] active:scale-[0.98] rounded-lg transition-all flex items-center gap-1.5 font-medium whitespace-nowrap shrink-0 shadow-sm"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>下载高清明信片 (PNG/双面)</span>
+            <span>导出明信片</span>
           </button>
-        </div>
-      </div>
 
-      {/* 3D Interactive Interaction Tips & Mode Toggle */}
-      <div className="flex flex-wrap items-center justify-between text-xs font-serif-sc text-[#8a8477] mb-3 px-1 gap-2">
-        <div className="flex items-center gap-2">
-          <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-[#a49d8f]">
-            3D 拟物实体把玩已就绪 · 双击卡片或移动端横划翻面 · 伴有特种纸风动与微触感
-          </span>
+          {/* Compact Overflow Menu for Secondary Studios */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsToolsMenuOpen((prev) => !prev)}
+              className="px-2.5 py-1.5 text-xs font-serif-sc text-[#5e5449] dark:text-[#cfc6d8] bg-[#f4ede2]/95 dark:bg-[#1d192b]/95 hover:bg-[#eae0cf] dark:hover:bg-[#2a243b] border border-[#dcd0bc] dark:border-[#38314b] rounded-lg transition-colors flex items-center gap-1 whitespace-nowrap shrink-0"
+              title="光影美化、情绪声纹、实体慢递与更多工坊"
+            >
+              <MoreHorizontal className="w-4 h-4" />
+              <span className="hidden sm:inline">工坊</span>
+            </button>
+
+            {isToolsMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-30"
+                  onClick={() => setIsToolsMenuOpen(false)}
+                />
+                <div className="absolute right-0 mt-2 w-52 bg-[#fffcf7] dark:bg-[#1c1828] border border-[#dfd3bf] dark:border-[#38314b] rounded-xl shadow-2xl py-1.5 z-40 text-xs font-serif-sc text-[#241e18] dark:text-[#f0eaf2]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsToolsMenuOpen(false);
+                      setIsBeautifyOpen(true);
+                    }}
+                    className="w-full px-3.5 py-2 text-left hover:bg-[#f4ede2] dark:hover:bg-[#2a243b] flex items-center gap-2.5"
+                  >
+                    <Palette className="w-3.5 h-3.5 text-[#a34866] dark:text-[#f2b8ca]" />
+                    <span>光影与手绘艺术美化</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsToolsMenuOpen(false);
+                      setIsFingerprintOpen(true);
+                    }}
+                    className="w-full px-3.5 py-2 text-left hover:bg-[#f4ede2] dark:hover:bg-[#2a243b] flex items-center gap-2.5"
+                  >
+                    <Fingerprint className="w-3.5 h-3.5 text-[#a34866] dark:text-[#f2b8ca]" />
+                    <span>声音情绪指纹与藏书票</span>
+                  </button>
+                  {onOpenShop && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsToolsMenuOpen(false);
+                        onOpenShop();
+                      }}
+                      className="w-full px-3.5 py-2 text-left hover:bg-[#f4ede2] dark:hover:bg-[#2a243b] flex items-center gap-2.5"
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-[#a34866] dark:text-[#f2b8ca]" />
+                      <span>生成 9:16 诗意画报</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsToolsMenuOpen(false);
+                      setIsPhysicalOrderOpen(true);
+                    }}
+                    className="w-full px-3.5 py-2 text-left hover:bg-[#f4ede2] dark:hover:bg-[#2a243b] flex items-center gap-2.5"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                    <span>定制实体棉卡慢递</span>
+                  </button>
+                  <div className="my-1 border-t border-[#e8dfd0] dark:border-[#2c273a]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEnableTiltPlay(!enableTiltPlay);
+                      setIsToolsMenuOpen(false);
+                    }}
+                    className="w-full px-3.5 py-2 text-left hover:bg-[#f4ede2] dark:hover:bg-[#2a243b] flex items-center justify-between text-[#6e6459] dark:text-[#b2a8bc]"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Layers className="w-3.5 h-3.5 text-[#a34866] dark:text-[#f2b8ca]" />
+                      <span>3D 视差倾角</span>
+                    </span>
+                    <span className="text-[11px] font-mono-data text-[#a34866] dark:text-[#f2b8ca]">
+                      {enableTiltPlay ? '开启' : '关闭'}
+                    </span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setEnableTiltPlay(!enableTiltPlay)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs transition-all border ${
-            enableTiltPlay 
-              ? 'bg-[#2a241b] text-[#edd4a4] border-[#544837] shadow-sm' 
-              : 'bg-[#18191c] text-[#787265] border-[#2b2a27]'
-          }`}
-          title="开启或关闭光标跟随的3D微重力倾角与纸面反光"
-        >
-          <Layers className="w-3.5 h-3.5 text-[#e6c382]" />
-          <span>{enableTiltPlay ? '3D重力视差把玩 (开启)' : '3D把玩 (已锁定)'}</span>
-        </button>
       </div>
 
       {/* 3D Flip Card Container with ReactBits-Style Tilt, Sheen & Spring Settling */}
@@ -445,13 +475,22 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
             {/* Top Postcard Header */}
             <div className="flex items-start justify-between border-b pb-4 mb-6 border-black/10">
               <div>
-                <div className="flex items-center gap-2 text-xs font-mono-data opacity-70 mb-1">
+                <div className="flex items-center gap-2 text-xs font-mono-data opacity-70 mb-1 flex-wrap">
                   <Calendar className="w-3.5 h-3.5 inline" />
                   <span>{postcard.date}</span>
                   <span aria-hidden="true">·</span>
                   <span>{postcard.time}</span>
                   <span aria-hidden="true">·</span>
                   <span>{postcard.moodTag}</span>
+                  {postcard.welfareMode && postcard.elderMeta && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-serif-sc font-semibold text-[#8c5a20]">
+                        银发山河敬老档案 · {postcard.elderMeta.honoredName}
+                        {postcard.elderMeta.age ? ` (${postcard.elderMeta.age}岁)` : ''}
+                      </span>
+                    </>
+                  )}
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-serif-sc font-semibold tracking-tight">
                   {postcard.title}
@@ -465,11 +504,17 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
               {/* Postmark Seal Stamp */}
               <div className="flex flex-col items-center">
                 <div className={`w-20 h-20 postmark-seal ${currentTheme.stampBorder} p-1.5 shadow-sm text-center`}>
-                  <span className="text-[9px] font-mono-data tracking-wider uppercase opacity-75">EMBODIED</span>
+                  <span className="text-[9px] font-mono-data tracking-wider uppercase opacity-75">
+                    {postcard.welfareMode ? 'SILVER ARCHIVE' : 'EMBODIED'}
+                  </span>
                   <span className="text-[12px] font-mono-data font-bold leading-tight">
                     {postcard.date.slice(5)}
                   </span>
-                  <span className="text-[8px] font-serif-sc opacity-75">具身回响</span>
+                  <span className="text-[8px] font-serif-sc opacity-75">
+                    {postcard.welfareMode
+                      ? (postcard.elderMeta?.hospitalName?.slice(0, 6) || '敬老公益')
+                      : '具身回响'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -496,23 +541,20 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
                       className="w-full h-full object-cover transition-all duration-500 group-hover:scale-[1.02]"
                     />
 
-                    {/* Button to 3D flip photo to raw contact sheet */}
+                    {/* Subtle hover-only control to flip photo to film archive */}
                     <button
                       type="button"
                       onClick={handlePhotoFlip}
-                      className="absolute top-3 left-3 z-20 px-2.5 py-1 bg-black/65 hover:bg-black/85 backdrop-blur-md rounded-md text-[11px] font-serif-sc text-[#edd8b4] border border-white/20 flex items-center gap-1.5 shadow-md transition-all active:scale-95"
-                      title="3D翻转查看相机底片、拍摄参数与冲印档案"
+                      className="absolute top-3 left-3 z-20 px-2.5 py-1 bg-black/60 hover:bg-black/80 backdrop-blur-md rounded-md text-[11px] font-serif-sc text-[#edd8b4] border border-white/15 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                      title="翻转查看拍摄底片档案"
                     >
                       <RotateCw className="w-3 h-3 text-[#e6c382]" />
-                      <span>3D翻看胶片档案</span>
+                      <span>底片参数</span>
                     </button>
 
                     {/* 30-Minute Darkroom Developing Safelight Overlay */}
                     {isCurrentlyDeveloping && (
                       <div className="absolute inset-0 bg-[#120a06]/92 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center text-[#edd8b4] z-20 space-y-3">
-                        <div className="w-12 h-12 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300 animate-pulse">
-                          <Sparkles className="w-6 h-6" />
-                        </div>
                         <div>
                           <span className="text-[11px] font-mono-data text-amber-400 tracking-wider uppercase">
                             DARKROOM DEVELOPING · 时间暗房
@@ -529,7 +571,7 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
                           className="px-3.5 py-1.5 bg-[#2a241c] hover:bg-[#383024] border border-[#594d3a] rounded-lg text-xs font-serif-sc text-[#f0ebd9] transition-colors flex items-center gap-1.5 shadow-sm"
                         >
                           <Sparkles className="w-3 h-3 text-[#e6c382]" />
-                          <span>⚡ 提前完成显影 (立即揭开)</span>
+                          <span>立即揭开明信片</span>
                         </button>
                       </div>
                     )}
@@ -546,74 +588,21 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
                       >
                         <EmotionFingerprint
                           postcard={postcard}
-                          size={62}
+                          size={58}
                           style={postcard.fingerprintStyle || 'seal'}
                           showOuterText={false}
                           transparentBg={true}
                         />
                       </div>
                     )}
-
-                    {/* Floating buttons: beautify, flip, screenshot and fingerprint */}
-                    <div className="absolute bottom-3 left-3 flex items-center gap-2 z-10 flex-wrap">
-                      <button
-                        type="button"
-                        onClick={handleFlip}
-                        className="px-3 py-1.5 bg-black/70 hover:bg-black/85 backdrop-blur-md text-[#f5eedc] text-xs font-serif-sc rounded-lg border border-white/20 transition-all flex items-center gap-1.5 shadow-lg"
-                      >
-                        <RotateCw className="w-3 h-3" />
-                        <span>3D 翻转背面感受</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setIsFingerprintOpen(true);
-                        }}
-                        className="px-3 py-1.5 bg-black/75 hover:bg-black/90 backdrop-blur-md text-[#edd8b4] text-xs font-serif-sc rounded-lg border border-[#e6c382]/40 transition-all flex items-center gap-1.5 shadow-lg"
-                        title="查看声音情绪指纹与生化声学读数"
-                      >
-                        <Fingerprint className="w-3 h-3 text-[#e6c382]" />
-                        <span>情绪声纹</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setIsBeautifyOpen(true);
-                        }}
-                        className="px-3 py-1.5 bg-[#e6c382]/90 hover:bg-[#ebd29b] backdrop-blur-md text-[#141416] text-xs font-serif-sc font-medium rounded-lg transition-all flex items-center gap-1.5 shadow-lg"
-                      >
-                        <Palette className="w-3 h-3" />
-                        <span>光影美化</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setIsScreenshotModalOpen(true);
-                        }}
-                        className="px-3 py-1.5 bg-black/75 hover:bg-black/90 backdrop-blur-md text-[#f0ebd9] text-xs font-serif-sc rounded-lg border border-amber-500/40 transition-all flex items-center gap-1.5 shadow-lg"
-                        title="高分辨率截图下载正面，保留纸张肌理与手写排版"
-                      >
-                        <Camera className="w-3 h-3 text-[#e6c382]" />
-                        <span>高清截图</span>
-                      </button>
-                    </div>
                   </div>
 
                   {/* === Photo Back: Darkroom Film Contact & Shooting Metadata === */}
                   <div className="absolute inset-0 w-full h-full rotate-y-180 backface-hidden bg-[#161719] text-[#e3ded4] p-5 sm:p-6 flex flex-col justify-between border border-[#36342e] rounded-lg shadow-inner">
                     <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80 animate-pulse" />
-                        <span className="text-xs font-mono-data tracking-wider uppercase text-amber-300">
-                          FILM ARCHIVE · 拍摄胶片底卡
-                        </span>
-                      </div>
+                      <span className="text-xs font-mono-data tracking-wider uppercase text-[#e6c382]">
+                        FILM ARCHIVE · 拍摄胶片底卡
+                      </span>
                       <button
                         type="button"
                         onClick={handlePhotoFlip}
@@ -764,86 +753,36 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
                 </div>
               </div>
 
-              {/* Guided Prompt Showcase */}
-              <div className="bg-black/5 rounded-xl p-4 border border-black/10 mb-5">
-                <div className="flex items-center gap-2 text-xs font-serif-sc text-[#a88243] font-medium mb-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>觉醒感受引导词</span>
-                </div>
-                <p className="text-base font-serif-sc font-medium leading-snug">
-                  {postcard.promptQuestion}
+              {/* Clean Editorial Prompt & Somatic Summary (whitespace + hairlines instead of nested boxes) */}
+              <div className="pb-4 mb-5 border-b border-black/10 space-y-2.5">
+                <p className="text-base sm:text-lg font-serif-sc font-medium leading-snug">
+                  “{postcard.promptQuestion}”
                 </p>
-                <p className="text-xs opacity-70 mt-1 font-serif-sc">
-                  闭上眼睛，深深吸一口气。你的体温、空气流动、心跳脉搏，是什么样的？
-                </p>
-              </div>
-
-              {/* Somatic Bodily Readings Badge */}
-              <div className="bg-black/5 rounded-xl p-3 border border-black/10 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs font-serif-sc">
-                <div className="flex flex-wrap items-center gap-2.5 text-[#332f28]">
-                  <span>🌡️ 皮肤: {postcard.somaticAnchors?.skinTemp || 7}°</span>
-                  <span aria-hidden="true" className="opacity-40">·</span>
-                  <span>🫁 呼吸: {postcard.somaticAnchors?.breathState || 7}/10</span>
-                  <span aria-hidden="true" className="opacity-40">·</span>
-                  <span>💓 心跳: {postcard.somaticAnchors?.heartRhythm || 5}/10</span>
-                  <span aria-hidden="true" className="opacity-40">·</span>
-                  <span>🛡️ 袒露: {postcard.somaticAnchors?.vulnerability || 6}/10</span>
-                </div>
-                <div className="flex items-center gap-2.5 ml-auto">
-                  {onOpenBreathwork && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-serif-sc opacity-75">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>体表 {postcard.somaticAnchors?.skinTemp || 7}°</span>
+                    <span aria-hidden="true">·</span>
+                    <span>呼吸 {postcard.somaticAnchors?.breathState || 7}/10</span>
+                    <span aria-hidden="true">·</span>
+                    <span>心跳 {postcard.somaticAnchors?.heartRhythm || 5}/10</span>
+                  </div>
+                  <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      onClick={onOpenBreathwork}
-                      className="px-2 py-0.5 rounded bg-[#a88243]/15 text-[#8f6a2b] hover:bg-[#a88243]/25 text-[11px] font-serif-sc flex items-center gap-1 transition-colors"
-                      title="打开呼吸光晕与节律引导"
+                      onClick={() => setIsSomaticOpen(true)}
+                      className="text-[#8f6a2b] hover:underline"
                     >
-                      <Wind className="w-3 h-3" />
-                      <span>开启呼吸同频</span>
+                      调整身体读数
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setIsSomaticOpen(true)}
-                    className="text-[11px] font-serif-sc text-[#a88243] hover:text-[#7d5e2d] underline underline-offset-2"
-                  >
-                    重测身体读数
-                  </button>
-                </div>
-              </div>
-
-              {/* Emotion Fingerprint Interactive Card on Back */}
-              <div 
-                onClick={() => setIsFingerprintOpen(true)}
-                className="p-3.5 bg-black/5 hover:bg-black/10 rounded-xl border border-black/10 flex items-center justify-between transition-all group mb-4 cursor-pointer"
-                title="点击展开声音情绪指纹深度透视与藏书票工坊"
-              >
-                <div className="flex items-center gap-3">
-                  <EmotionFingerprint
-                    postcard={postcard}
-                    size={52}
-                    style={postcard.fingerprintStyle || 'rings'}
-                    showOuterText={false}
-                    transparentBg={true}
-                  />
-                  <div>
-                    <div className="flex items-center gap-1.5 text-xs font-serif-sc font-medium text-[#7d5e2d]">
+                    <button
+                      type="button"
+                      onClick={() => setIsFingerprintOpen(true)}
+                      className="text-[#8f6a2b] hover:underline flex items-center gap-1"
+                    >
                       <Fingerprint className="w-3.5 h-3.5" />
-                      <span>声音情绪指纹图谱</span>
-                      {postcard.fingerprintStamped && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-600/20 text-[#85571a] font-mono-data border border-amber-600/30">
-                          已加盖印章
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] opacity-75 font-serif-sc mt-0.5">
-                      语调温感 {computeFingerprintMetrics(postcard).warmthIndex}° · 谐波生命力 {computeFingerprintMetrics(postcard).harmonicRichness} · 点击透视与导出藏书票
-                    </p>
+                      <span>声纹藏书票 ({computeFingerprintMetrics(postcard).warmthIndex}°)</span>
+                    </button>
                   </div>
-                </div>
-
-                <div className="flex items-center gap-1 text-xs font-serif-sc text-[#a88243] group-hover:text-[#7d5e2d]">
-                  <span>查看藏书票</span>
-                  <span className="text-sm">→</span>
                 </div>
               </div>
 
@@ -859,13 +798,17 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
               {/* Written Reflection Notes */}
               <div className="mb-5">
                 <label className="block text-xs font-serif-sc text-[#85796a] mb-1.5">
-                  声音之后的笔录感受（不可被AI替代的肉身体验）：
+                  {postcard.welfareMode
+                    ? '传家家书与温情叮咛（大字高清排版，便于长辈与子女共读）：'
+                    : '声音之后的笔录感受（不可被AI替代的肉身体验）：'}
                 </label>
                 <textarea
                   value={postcard.reflectionText}
                   onChange={(e) => onUpdatePostcard({ ...postcard, reflectionText: e.target.value })}
                   placeholder="写下那一刻没说出口的话、皮肤的触感，或内心的微小动荡..."
-                  className="w-full h-24 p-3 bg-white/50 border border-black/15 rounded-xl text-sm font-serif-sc leading-relaxed focus:outline-none focus:ring-1 focus:ring-[#a88243] transition-all resize-none text-[#2d2924]"
+                  className={`w-full p-3 bg-white/50 border border-black/15 rounded-xl font-serif-sc leading-relaxed focus:outline-none focus:ring-1 focus:ring-[#a88243] transition-all resize-none text-[#2d2924] ${
+                    postcard.welfareMode ? 'h-28 text-base' : 'h-24 text-sm'
+                  }`}
                 />
               </div>
             </div>

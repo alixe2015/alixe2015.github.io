@@ -270,15 +270,14 @@ export const CircularCarousel: React.FC<CircularCarouselProps> = ({
       {/* Top Header & Interactive Mode Bar */}
       <div className="relative z-30 flex flex-col sm:flex-row items-center justify-between gap-4 w-full max-w-5xl mx-auto border-b border-[#1f2027] pb-5">
         <div className="text-center sm:text-left space-y-1">
-          <div className="inline-flex items-center gap-2 text-[11px] font-mono-data text-[#d4af37] tracking-widest uppercase">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>REACTBITS 3D CIRCULAR CAROUSEL · 具身环形视界</span>
+          <div className="text-[11px] font-mono-data text-[#d4af37] tracking-widest uppercase">
+            3D 时空环形胶卷
           </div>
           <h2 className="text-2xl sm:text-3xl font-serif-sc font-bold text-[#f5efe6] tracking-tight">
             在立体的时空环中，凝视你的记忆切片
           </h2>
           <p className="text-xs text-[#9c9484] font-serif-sc">
-            拖拽或滑动旋转 3D 环形胶卷；点击任意卡片即可对齐聚焦，倾听真实心潮
+            拖拽旋转环形胶卷；点击卡片即可聚焦并翻转查看
           </p>
         </div>
 
@@ -358,6 +357,7 @@ export const CircularCarousel: React.FC<CircularCarouselProps> = ({
           <img
             src="/src/assets/images/embodied_person_real_1792154169240.jpg"
             alt="窗边凝视明信片的具身者"
+            referrerPolicy="no-referrer"
             className="w-full h-full object-cover object-top"
           />
           {/* Subtle vignette and ambient shading */}
@@ -365,7 +365,7 @@ export const CircularCarousel: React.FC<CircularCarouselProps> = ({
           <div className="absolute inset-0 bg-[#090a0d]/20" />
           
           <div className="absolute bottom-3 left-3 right-3 text-center">
-            <span className="text-[10px] font-mono-data uppercase tracking-wider text-[#d4af37] bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-[#d4af37]/30">
+            <span className="text-[11px] font-serif-sc text-[#e6c382]">
               具身之锚 · 触碰真实温差
             </span>
           </div>
@@ -479,15 +479,14 @@ export const CircularCarousel: React.FC<CircularCarouselProps> = ({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           {/* Card Meta & Title */}
           <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-mono-data text-[#d4af37] bg-[#d4af37]/10 px-2.5 py-0.5 rounded-full border border-[#d4af37]/30">
-                切片 #{activeIndex + 1} / {cardsCount}
+            <div className="flex items-center gap-2 text-xs font-mono-data text-[#9c9486]">
+              <span className="text-[#d4af37] tabular-nums">
+                {activeIndex + 1} / {cardsCount}
               </span>
-              <span className="text-xs font-mono-data text-[#8a8477]">
-                {activePostcard.date} {activePostcard.time}
-              </span>
-              <span className="text-xs font-serif-sc text-[#c2baa9] flex items-center gap-1">
-                <MapPin className="w-3 h-3 text-[#d4af37]" />
+              <span aria-hidden="true">·</span>
+              <span>{activePostcard.date}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-serif-sc text-[#c2baa9] truncate">
                 {activePostcard.location}
               </span>
             </div>
@@ -504,14 +503,14 @@ export const CircularCarousel: React.FC<CircularCarouselProps> = ({
             {/* Audio Wave Play Button */}
             <button
               onClick={() => setIsPlayingAudio(!isPlayingAudio)}
-              className={`px-3 py-2 text-xs font-serif-sc rounded-xl border transition-all flex items-center gap-2 ${
+              className={`px-3 py-2 text-xs font-serif-sc rounded-xl border transition-colors flex items-center gap-2 ${
                 isPlayingAudio
-                  ? 'bg-amber-500/20 text-[#e6c382] border-amber-500/40 animate-pulse'
+                  ? 'bg-amber-500/20 text-[#e6c382] border-amber-500/40'
                   : 'bg-[#1e1f26] hover:bg-[#282a33] text-[#ded8cb] border-[#383a45]'
               }`}
             >
               {isPlayingAudio ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              <span>{isPlayingAudio ? '正在播放心潮' : '试听原声'}</span>
+              <span>{isPlayingAudio ? '暂停' : '试听'}</span>
               <span className="text-[10px] font-mono-data text-[#d4af37]">{activePostcard.audioDuration}s</span>
             </button>
 
