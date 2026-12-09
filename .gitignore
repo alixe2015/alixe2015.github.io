@@ -2,3 +2,5 @@
 /resources/
 .DS_Store
 .hugo_build.lock
+/static/
+flying-button-app/node_modules/
