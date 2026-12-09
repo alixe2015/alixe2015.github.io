@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { PostcardEntry, ResonanceComment } from './types';
+import { CardEdition, PostcardEntry, ResonanceComment } from './types';
 import { INITIAL_POSTCARDS } from './data/seedData';
+import { CARD_EDITIONS, CARD_EDITION_MAP, resolveCardEdition } from './data/cardEditions';
 import { generatePostcardQR } from './utils/qrHelper';
 import { TopNav, NavTab } from './components/TopNav';
 import { PostcardView } from './components/PostcardView';
@@ -28,13 +29,16 @@ import {
   Flower2,
 } from 'lucide-react';
 
-const STORAGE_KEY = 'embodied_echo_postcards_v2';
+const STORAGE_KEY = 'embodied_echo_postcards_v3';
+const LEGACY_STORAGE_KEY = 'embodied_echo_postcards_v2';
 const THEME_STORAGE_KEY = 'embodied_echo_theme_v1';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('today');
   const [showPhilosophy, setShowPhilosophy] = useState(false);
   const [show3DCarousel, setShow3DCarousel] = useState(false);
+  const [editionFilter, setEditionFilter] = useState<'all' | CardEdition>('all');
+  const [createInitialEdition, setCreateInitialEdition] = useState<CardEdition>('fushou');
 
   const [themeMode, setThemeMode] = useState<'twilight' | 'daylight'>(() => {
     try {
@@ -62,6 +66,20 @@ export default function App() {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         return JSON.parse(stored);
+      }
+      const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy) {
+        const legacyCards = JSON.parse(legacy) as PostcardEntry[];
+        const userCreated = legacyCards.filter(
+          (c) => !c.id.startsWith('echo-2026-10-') &&
+                 !c.id.startsWith('echo-2026-07-') &&
+                 !c.id.startsWith('echo-2026-04-') &&
+                 !c.id.startsWith('echo-2026-02-') &&
+                 !c.id.startsWith('echo-2026-01-')
+        );
+        if (userCreated.length > 0) {
+          return [...userCreated, ...INITIAL_POSTCARDS];
+        }
       }
     } catch {}
     return INITIAL_POSTCARDS;
@@ -158,15 +176,29 @@ export default function App() {
     }
   };
 
-  const currentPostcard = postcards[currentPostcardIndex] || postcards[0];
-  const silverPostcards = postcards.filter((p) => p.welfareMode);
+  const visiblePostcards =
+    editionFilter === 'all'
+      ? postcards
+      : postcards.filter((p) => resolveCardEdition(p) === editionFilter);
+  const activeList = visiblePostcards.length > 0 ? visiblePostcards : postcards;
+  const safeIndex = currentPostcardIndex < activeList.length ? currentPostcardIndex : 0;
+  const currentPostcard = activeList[safeIndex] || postcards[0];
+  const silverPostcards = postcards.filter((p) => p.welfareMode || resolveCardEdition(p) === 'fushou');
+
+  const handleSelectEditionFilter = (next: 'all' | CardEdition) => {
+    setEditionFilter(next);
+    setCurrentPostcardIndex(0);
+    if (next !== 'all') {
+      setCreateInitialEdition(next);
+    }
+  };
 
   const handleNextPostcard = () => {
-    setCurrentPostcardIndex((prev) => (prev + 1) % postcards.length);
+    setCurrentPostcardIndex((prev) => (prev + 1) % activeList.length);
   };
 
   const handlePrevPostcard = () => {
-    setCurrentPostcardIndex((prev) => (prev - 1 + postcards.length) % postcards.length);
+    setCurrentPostcardIndex((prev) => (prev - 1 + activeList.length) % activeList.length);
   };
 
   return (
@@ -181,7 +213,10 @@ export default function App() {
             setShowPhilosophy(false);
             setActiveTab(tab);
           }}
-          onOpenCreate={() => setIsCreateModalOpen(true)}
+          onOpenCreate={() => {
+            setCreateInitialEdition(editionFilter === 'all' ? 'fushou' : editionFilter);
+            setIsCreateModalOpen(true);
+          }}
           onOpenShop={() => {
             setShopInitialTab('poster');
             setIsShopModalOpen(true);
@@ -292,7 +327,7 @@ export default function App() {
 
                       <div className="flex items-center gap-1 pl-1.5 border-l border-[#e3d9c8] dark:border-[#2c2738]">
                         <span className="text-xs font-mono-data text-[#756b60] dark:text-[#a89eb2] mr-1 tabular-nums">
-                          {currentPostcardIndex + 1} / {postcards.length}
+                          {safeIndex + 1} / {activeList.length}
                         </span>
                         <button
                           type="button"
@@ -314,6 +349,60 @@ export default function App() {
                     </div>
                   </div>
 
+                  {/* Four-Fortune Age Edition Switcher Bar (一老一小优先突出) */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2.5 rounded-xl bg-[#fffcf7]/82 dark:bg-[#191624]/82 border border-[#e3d9c8] dark:border-[#2e293d]">
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectEditionFilter('all')}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-serif-sc transition-colors whitespace-nowrap shrink-0 ${
+                          editionFilter === 'all'
+                            ? 'bg-[#2a211d] dark:bg-[#f4c6d5] text-[#faf6ef] dark:text-[#19131d] font-semibold'
+                            : 'text-[#6e6459] dark:text-[#a89eb2] hover:bg-[#f0e8da] dark:hover:bg-[#241f31]'
+                        }`}
+                      >
+                        全部四福 ({postcards.length})
+                      </button>
+                      {CARD_EDITIONS.map((ed) => {
+                        const count = postcards.filter((p) => resolveCardEdition(p) === ed.id).length;
+                        const active = editionFilter === ed.id;
+                        return (
+                          <button
+                            key={ed.id}
+                            type="button"
+                            onClick={() => handleSelectEditionFilter(ed.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-serif-sc transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                              active
+                                ? 'bg-[#f8ebf0] dark:bg-[#332944] text-[#241e18] dark:text-[#fce0e8] border border-[#cfa1b1] dark:border-[#f2b8ca]/60 font-semibold'
+                                : 'text-[#5e5449] dark:text-[#b4a9be] hover:bg-[#f0e8da] dark:hover:bg-[#241f31]'
+                            }`}
+                          >
+                            <span>{ed.name}</span>
+                            <span className="text-[11px] opacity-75">
+                              {ed.isPriorityCore ? (ed.id === 'fushou' ? '· 老年' : '· 青少年') : ed.id === 'fuxin' ? '· 青年' : '· 成年'}
+                            </span>
+                            <span className="font-mono-data text-[10px] opacity-65 tabular-nums">
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreateInitialEdition(editionFilter === 'all' ? 'fushou' : editionFilter);
+                        setIsCreateModalOpen(true);
+                      }}
+                      className="text-xs font-serif-sc text-[#a34866] dark:text-[#f2b8ca] hover:underline whitespace-nowrap shrink-0 self-start sm:self-auto px-1"
+                    >
+                      {editionFilter === 'all'
+                        ? '一老一小核心推荐：制作《福寿卡 / 福岁卡》→'
+                        : `${CARD_EDITION_MAP[editionFilter].focusDirection} · 制作此卡 →`}
+                    </button>
+                  </div>
+
                   {/* Optional On-Demand 3D Circular Carousel */}
                   {show3DCarousel && (
                     <div className="animate-fade-in">
@@ -322,6 +411,7 @@ export default function App() {
                         onSelectPostcard={(selected) => {
                           const idx = postcards.findIndex((p) => p.id === selected.id);
                           if (idx !== -1) {
+                            setEditionFilter('all');
                             setCurrentPostcardIndex(idx);
                             setShow3DCarousel(false);
                           }
@@ -356,14 +446,15 @@ export default function App() {
                       </button>
                     </div>
                     <div className="flex items-center gap-3 overflow-x-auto pb-2">
-                      {postcards.map((card, idx) => {
-                        const active = idx === currentPostcardIndex;
+                      {activeList.map((card, idx) => {
+                        const active = idx === safeIndex;
+                        const edCfg = CARD_EDITION_MAP[resolveCardEdition(card)];
                         return (
                           <button
                             key={card.id}
                             type="button"
                             onClick={() => setCurrentPostcardIndex(idx)}
-                            className={`group flex items-center gap-2.5 p-2 rounded-xl border transition-all text-left shrink-0 max-w-[220px] ${
+                            className={`group flex items-center gap-2.5 p-2 rounded-xl border transition-all text-left shrink-0 max-w-[235px] ${
                               active
                                 ? 'bg-[#fffcf7] dark:bg-[#241f31] border-[#b85a79] dark:border-[#f2b8ca] text-[#241e18] dark:text-[#fbf4f6] shadow-sm'
                                 : 'bg-[#f4ede2]/85 dark:bg-[#191624]/85 border-[#e3d9c8] dark:border-[#2c273a] text-[#6e6459] dark:text-[#a89eb2] hover:border-[#c99ca9] dark:hover:border-[#524363]'
@@ -379,8 +470,8 @@ export default function App() {
                               <div className="text-xs font-serif-sc font-medium truncate">
                                 {card.title}
                               </div>
-                              <div className="text-[11px] font-mono-data opacity-70 truncate">
-                                {card.date.slice(5)} · {card.moodTag}
+                              <div className="text-[11px] font-mono-data opacity-75 truncate">
+                                {edCfg.name} · {card.date.slice(5)}
                               </div>
                             </div>
                           </button>
@@ -398,6 +489,7 @@ export default function App() {
                   onSelectEntry={(entry) => {
                     const idx = postcards.findIndex((p) => p.id === entry.id);
                     if (idx !== -1) {
+                      setEditionFilter('all');
                       setCurrentPostcardIndex(idx);
                       setActiveTab('today');
                     }
@@ -413,6 +505,7 @@ export default function App() {
                   onSelectEntry={(entry) => {
                     const idx = postcards.findIndex((p) => p.id === entry.id);
                     if (idx !== -1) {
+                      setEditionFilter('all');
                       setCurrentPostcardIndex(idx);
                       setActiveTab('today');
                     }
@@ -496,6 +589,7 @@ export default function App() {
                             onClick={() => {
                               const idx = postcards.findIndex((p) => p.id === card.id);
                               if (idx !== -1) {
+                                setEditionFilter('all');
                                 setCurrentPostcardIndex(idx);
                                 setActiveTab('today');
                               }
@@ -533,7 +627,12 @@ export default function App() {
         <CreatePostcardModal
           isOpen={isCreateModalOpen}
           onClose={() => setIsCreateModalOpen(false)}
-          onAddPostcard={handleAddPostcard}
+          initialEdition={createInitialEdition}
+          onOpenSilverStudio={() => setIsSilverStudioOpen(true)}
+          onAddPostcard={(newCard) => {
+            setEditionFilter('all');
+            handleAddPostcard(newCard);
+          }}
         />
 
         <ListenRoomModal

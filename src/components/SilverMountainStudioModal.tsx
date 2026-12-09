@@ -28,6 +28,11 @@ import {
 } from '../utils/silverComposite';
 import { generatePostcardQR } from '../utils/qrHelper';
 import { computeFingerprintMetrics } from '../utils/voiceFingerprintHelper';
+import {
+  renderPrintFrontCanvas,
+  renderPrintBackCanvas,
+  triggerPngDownload,
+} from '../utils/printExport';
 import { VoiceRecorder } from './VoiceRecorder';
 import { EmotionFingerprint } from './EmotionFingerprint';
 
@@ -202,6 +207,49 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
     }
   };
 
+  const handleExportSilverPrintSpecs = async () => {
+    setIsExportingSheet(true);
+    try {
+      const qr = previewQrUrl || (await generatePostcardQR(previewId));
+      const silverPrintCard: PostcardEntry = {
+        ...previewPostcardForPrint,
+        edition: 'fushou',
+        welfareMode: true,
+        qrCodeDataUrl: qr,
+        elderMeta: {
+          honoredName,
+          age,
+          hospitalName,
+          hometown,
+          scenicTitle: selectedScenic.title,
+        },
+        editionMeta: {
+          recipientOrAge: `${age}岁 · ${hometown || '留予儿孙'}`,
+          milestoneOrOccasion: '《福寿卡》银发山河敬老档案',
+          senderRole: `${hospitalName || '基层卫生院'}陪同留声`,
+          sealWish: '福寿安康',
+        },
+      };
+      const opts = {
+        specId: 'china-post-bleed' as const,
+        theme: 'warm-paper' as const,
+        showCropMarks: true,
+        includePostalArea: false,
+      };
+      const [frontUrl, backUrl] = await Promise.all([
+        renderPrintFrontCanvas(silverPrintCard, opts),
+        renderPrintBackCanvas(silverPrintCard, opts),
+      ]);
+      const base = `福寿卡_300DPI含出血_${honoredName || '长辈'}_${todayStr}`;
+      triggerPngDownload(frontUrl, `${base}_正面.png`);
+      setTimeout(() => triggerPngDownload(backUrl, `${base}_背面.png`), 280);
+      setExportFeedback('已导出 148×100mm+3mm出血 (1819×1252px @ 300DPI) 正反双面印刷文件');
+      setTimeout(() => setExportFeedback(null), 3800);
+    } finally {
+      setIsExportingSheet(false);
+    }
+  };
+
   const handleSaveToArchive = async () => {
     setIsSavingArchive(true);
     try {
@@ -215,6 +263,13 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
         imageUrl: finalImage,
         title: `${honoredName || '敬爱长辈'} · ${selectedScenic.title}`,
         theme: 'warm-paper',
+        edition: 'fushou',
+        editionMeta: {
+          recipientOrAge: `${age}岁 · ${hometown.trim() || '留予儿孙后辈'}`,
+          milestoneOrOccasion: '《福寿卡》银发山河敬老档案',
+          senderRole: `${hospitalName || '基层卫生院'}陪同留声`,
+          sealWish: '福寿安康',
+        },
         moodTag: '岁月荣光',
         moodTemperature: 9,
         sensoryDimension: 'unspoken',
@@ -892,12 +947,22 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
+                    onClick={handleExportSilverPrintSpecs}
+                    disabled={isExportingSheet}
+                    className="px-4 py-2.5 bg-[#9b2c2c] hover:bg-[#7f2323] text-white rounded-xl text-xs sm:text-sm font-serif-sc font-medium transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>导出 300DPI 印厂正反双文件 (含3mm出血)</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={handleDownloadDoubleSheet}
                     disabled={isExportingSheet}
                     className="px-4 py-2.5 bg-[#24211b] hover:bg-[#302b22] border border-[#544835] text-[#f5efe4] rounded-xl text-xs sm:text-sm font-serif-sc font-medium transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
                   >
-                    <Printer className="w-4 h-4 text-[#e6c382]" />
-                    <span>{isExportingSheet ? '正在生成冲印版...' : '下载正反双面冲印图 (PNG)'}</span>
+                    <Download className="w-4 h-4 text-[#e6c382]" />
+                    <span>{isExportingSheet ? '正在生成...' : '下载双面同屏样张'}</span>
                   </button>
 
                   <button
@@ -906,7 +971,7 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
                     className="px-4 py-2.5 bg-[#1b1c20] hover:bg-[#25262c] border border-[#34322b] text-[#ded8cb] rounded-xl text-xs sm:text-sm font-serif-sc transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
                   >
                     <Download className="w-4 h-4 text-[#e6c382]" />
-                    <span>仅保存正面山河合照明信片</span>
+                    <span>仅保存正面合影</span>
                   </button>
                 </div>
 

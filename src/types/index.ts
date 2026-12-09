@@ -25,6 +25,15 @@ export interface ElderWelfareMeta {
   scenicTitle?: string;
 }
 
+export type CardEdition = 'fushou' | 'fusui' | 'fuxin' | 'fule';
+
+export interface EditionMeta {
+  recipientOrAge?: string;
+  milestoneOrOccasion?: string;
+  senderRole?: string;
+  sealWish?: string;
+}
+
 export interface PostcardEntry {
   id: string;
   date: string; // YYYY-MM-DD
@@ -33,6 +42,8 @@ export interface PostcardEntry {
   imageUrl: string;
   title: string;
   theme: PostcardTheme;
+  edition?: CardEdition;
+  editionMeta?: EditionMeta;
   moodTag: string;
   moodTemperature: number; // 1 (冷冽抽离) to 10 (热烈丰盈)
   sensoryDimension: SensoryDimension;

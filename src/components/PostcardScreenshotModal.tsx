@@ -23,6 +23,15 @@ import confetti from 'canvas-confetti';
 import { PostcardEntry, PostcardTheme } from '../types';
 import { EmotionFingerprint } from './EmotionFingerprint';
 import { computeFingerprintMetrics } from '../utils/voiceFingerprintHelper';
+import { CARD_EDITION_MAP, resolveCardEdition } from '../data/cardEditions';
+import {
+  PRINT_SPECS,
+  PrintSpecId,
+  renderPrintFrontCanvas,
+  renderPrintBackCanvas,
+  triggerPngDownload,
+} from '../utils/printExport';
+import { Printer } from 'lucide-react';
 
 interface PostcardScreenshotModalProps {
   isOpen: boolean;
@@ -53,6 +62,15 @@ export const PostcardScreenshotModal: React.FC<PostcardScreenshotModalProps> = (
   const [copySuccess, setCopySuccess] = useState<boolean>(false);
   const [exportSuccess, setExportSuccess] = useState<boolean>(false);
 
+  // Physical Print 300 DPI Specification Mode
+  const [outputPurpose, setOutputPurpose] = useState<'print' | 'social'>('print');
+  const [printSpecId, setPrintSpecId] = useState<PrintSpecId>('china-post-bleed');
+  const [showCropMarks, setShowCropMarks] = useState<boolean>(true);
+  const [includePostalArea, setIncludePostalArea] = useState<boolean>(false);
+  const [printPreviewFace, setPrintPreviewFace] = useState<'front' | 'back'>('front');
+  const [printPreviewUrl, setPrintPreviewUrl] = useState<string>('');
+  const [printFeedback, setPrintFeedback] = useState<string>('');
+
   const captureCardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -62,6 +80,41 @@ export const PostcardScreenshotModal: React.FC<PostcardScreenshotModalProps> = (
   useEffect(() => {
     setFilter(initialFilter);
   }, [initialFilter]);
+
+  useEffect(() => {
+    if (!isOpen || outputPurpose !== 'print') return;
+    let cancelled = false;
+    const renderPreview = async () => {
+      const opts = {
+        specId: printSpecId,
+        theme,
+        photoFilter: filter,
+        showCropMarks,
+        includePostalArea,
+      };
+      const url =
+        printPreviewFace === 'front'
+          ? await renderPrintFrontCanvas(postcard, opts)
+          : await renderPrintBackCanvas(postcard, opts);
+      if (!cancelled && url) {
+        setPrintPreviewUrl(url);
+      }
+    };
+    renderPreview();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isOpen,
+    outputPurpose,
+    printSpecId,
+    theme,
+    filter,
+    showCropMarks,
+    includePostalArea,
+    printPreviewFace,
+    postcard,
+  ]);
 
   if (!isOpen) return null;
 
@@ -134,6 +187,7 @@ export const PostcardScreenshotModal: React.FC<PostcardScreenshotModalProps> = (
   };
 
   const currentConfig = themeConfig[theme] || themeConfig['warm-paper'];
+  const editionConfig = CARD_EDITION_MAP[resolveCardEdition(postcard)];
 
   // Handle direct screenshot download using html-to-image
   const handleDownloadScreenshot = async () => {
@@ -225,6 +279,77 @@ export const PostcardScreenshotModal: React.FC<PostcardScreenshotModalProps> = (
     }
   };
 
+  const buildPrintPostcardPayload = (): PostcardEntry => ({
+    ...postcard,
+    theme,
+  });
+
+  const handleDownloadSinglePrint = async () => {
+    setIsExporting(true);
+    setPrintFeedback('');
+    try {
+      const target = buildPrintPostcardPayload();
+      const opts = {
+        specId: printSpecId,
+        theme,
+        photoFilter: filter,
+        showCropMarks,
+        includePostalArea,
+      };
+      const spec = PRINT_SPECS[printSpecId];
+      const dataUrl =
+        printPreviewFace === 'front'
+          ? await renderPrintFrontCanvas(target, opts)
+          : await renderPrintBackCanvas(target, opts);
+      const faceName = printPreviewFace === 'front' ? '正面' : '背面';
+      triggerPngDownload(
+        dataUrl,
+        `${editionConfig.name}_${faceName}_${spec.widthPx}x${spec.heightPx}_300DPI_${postcard.date}.png`
+      );
+      setPrintFeedback(`已下载${faceName}印刷图 (${spec.widthPx}×${spec.heightPx}px @ 300DPI)`);
+      setTimeout(() => setPrintFeedback(''), 3500);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleDownloadBothPrintFiles = async () => {
+    setIsExporting(true);
+    setPrintFeedback('');
+    try {
+      const target = buildPrintPostcardPayload();
+      const opts = {
+        specId: printSpecId,
+        theme,
+        photoFilter: filter,
+        showCropMarks,
+        includePostalArea,
+      };
+      const spec = PRINT_SPECS[printSpecId];
+      const [frontUrl, backUrl] = await Promise.all([
+        renderPrintFrontCanvas(target, opts),
+        renderPrintBackCanvas(target, opts),
+      ]);
+      const baseName = `${editionConfig.name}_${postcard.title.replace(/\s+/g, '_')}_${spec.widthPx}x${spec.heightPx}_300DPI`;
+      triggerPngDownload(frontUrl, `${baseName}_正面.png`);
+      setTimeout(() => {
+        triggerPngDownload(backUrl, `${baseName}_背面.png`);
+      }, 280);
+      try {
+        confetti({
+          particleCount: 50,
+          spread: 70,
+          origin: { y: 0.7 },
+          colors: ['#e6c382', '#eed49f', '#d4af37'],
+        });
+      } catch {}
+      setPrintFeedback(`已连续导出正反双面 300DPI 印刷文件 (${spec.widthPx}×${spec.heightPx}px)，可直接交印厂！`);
+      setTimeout(() => setPrintFeedback(''), 4200);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-fade-in overflow-y-auto">
       <div className="relative w-full max-w-5xl bg-[#141517] border border-[#33312b] rounded-2xl shadow-2xl overflow-hidden my-auto text-[#ded9ce] flex flex-col max-h-[92vh]">
@@ -262,15 +387,64 @@ export const PostcardScreenshotModal: React.FC<PostcardScreenshotModalProps> = (
             <div className="text-[11px] font-mono-data text-[#888173] mb-3 flex items-center justify-between w-full px-1">
               <span className="flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5 text-[#e6c382]" />
-                <span>实时截图渲染视窗 (所见即所得)</span>
+                <span>
+                  {outputPurpose === 'print'
+                    ? `300DPI 印刷打样视窗 · ${PRINT_SPECS[printSpecId].shortLabel}`
+                    : '实时社交分享截图视窗'}
+                </span>
               </span>
               <span className="text-[10px] bg-[#222328] px-2 py-0.5 rounded border border-[#373531]">
-                {resolutionScale === 2.5 ? '2.5x 视网膜超清 (~2400px)' : '3.0x 极度细腻 (~2880px)'}
+                {outputPurpose === 'print'
+                  ? `${PRINT_SPECS[printSpecId].widthPx}×${PRINT_SPECS[printSpecId].heightPx} px`
+                  : resolutionScale === 2.5
+                  ? '2.5x 视网膜超清'
+                  : '3.0x 极度细腻'}
               </span>
             </div>
 
-            {/* Scaled Preview Wrapper to guarantee it fits cleanly on screen */}
-            <div className="w-full flex items-center justify-center overflow-auto py-2 max-h-[58vh]">
+            {outputPurpose === 'print' ? (
+              <div className="w-full flex flex-col items-center justify-center gap-3 py-2">
+                <div className="w-full max-w-[580px] rounded-xl overflow-hidden border border-[#3a362f] bg-[#101012] shadow-2xl">
+                  {printPreviewUrl ? (
+                    <img
+                      src={printPreviewUrl}
+                      alt="300DPI实体印刷预览"
+                      className="w-full h-auto block"
+                    />
+                  ) : (
+                    <div className="aspect-[148/100] flex items-center justify-center text-xs font-serif-sc text-[#8f887b]">
+                      正在渲染 300DPI 印刷精度打样...
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 text-xs font-serif-sc">
+                  <button
+                    type="button"
+                    onClick={() => setPrintPreviewFace('front')}
+                    className={`px-3 py-1 rounded-lg border transition-colors ${
+                      printPreviewFace === 'front'
+                        ? 'bg-[#e6c382] text-[#141416] border-[#e6c382] font-semibold'
+                        : 'bg-[#202127] text-[#b4ac9d] border-[#33322e]'
+                    }`}
+                  >
+                    预览正面（照片 + 印章）
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintPreviewFace('back')}
+                    className={`px-3 py-1 rounded-lg border transition-colors ${
+                      printPreviewFace === 'back'
+                        ? 'bg-[#e6c382] text-[#141416] border-[#e6c382] font-semibold'
+                        : 'bg-[#202127] text-[#b4ac9d] border-[#33322e]'
+                    }`}
+                  >
+                    预览背面（说明 + 22mm二维码）
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* Scaled Preview Wrapper to guarantee it fits cleanly on screen */
+              <div className="w-full flex items-center justify-center overflow-auto py-2 max-h-[58vh]">
               {/* THE ELEMENT THAT GETS CAPTURED BY html-to-image */}
               <div
                 ref={captureCardRef}
@@ -325,14 +499,14 @@ export const PostcardScreenshotModal: React.FC<PostcardScreenshotModalProps> = (
                         {enableStamp && (
                           <div className="shrink-0 flex flex-col items-center">
                             <div 
-                              className={`w-14 h-14 postmark-seal ${currentConfig.stampBorder} p-1 shadow-sm text-center`}
-                              style={{ color: currentConfig.stampColor }}
+                              className="w-14 h-14 postmark-seal p-1 shadow-sm text-center"
+                              style={{ borderColor: editionConfig.sealColorHex, color: editionConfig.sealColorHex }}
                             >
-                              <span className="text-[7.5px] font-mono-data uppercase opacity-80">EMBODIED</span>
-                              <span className="text-[10px] font-mono-data font-bold my-0.5">
-                                {postcard.date.slice(5)}
+                              <span className="text-[7px] font-mono-data uppercase opacity-80">{editionConfig.sealEnglish}</span>
+                              <span className="text-[9.5px] font-serif-sc font-bold my-0.5">
+                                {editionConfig.sealTitle}
                               </span>
-                              <span className="text-[7px] font-serif-sc opacity-80">具身正面</span>
+                              <span className="text-[7px] font-mono-data opacity-80">{postcard.date.slice(5)}</span>
                             </div>
                           </div>
                         )}
@@ -579,14 +753,14 @@ export const PostcardScreenshotModal: React.FC<PostcardScreenshotModalProps> = (
                       {enableStamp && (
                         <div className="shrink-0 flex flex-col items-center">
                           <div 
-                            className={`w-16 h-16 postmark-seal ${currentConfig.stampBorder} p-1 shadow-sm text-center`}
-                            style={{ color: currentConfig.stampColor }}
+                            className="w-16 h-16 postmark-seal p-1 shadow-sm text-center"
+                            style={{ borderColor: editionConfig.sealColorHex, color: editionConfig.sealColorHex }}
                           >
-                            <span className="text-[8px] font-mono-data tracking-wider uppercase opacity-80">EMBODIED</span>
-                            <span className="text-[11px] font-mono-data font-bold leading-none my-0.5">
-                              {postcard.date.slice(5)}
+                            <span className="text-[7.5px] font-mono-data tracking-wider uppercase opacity-80">{editionConfig.sealEnglish}</span>
+                            <span className="text-[10.5px] font-serif-sc font-bold leading-none my-0.5">
+                              {editionConfig.sealTitle}
                             </span>
-                            <span className="text-[7.5px] font-serif-sc opacity-80">具身回响</span>
+                            <span className="text-[7.5px] font-mono-data opacity-80">{postcard.date.slice(5)}</span>
                           </div>
                         </div>
                       )}
@@ -669,12 +843,96 @@ export const PostcardScreenshotModal: React.FC<PostcardScreenshotModalProps> = (
                 )}
               </div>
             </div>
+            )}
           </div>
 
           {/* RIGHT: Export Customization Options & Download Controls (5 cols) */}
           <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
             <div className="space-y-4">
-              {/* Face Choice Selector */}
+              {/* Purpose Mode Switcher: Physical Print 300DPI vs Social Screenshot */}
+              <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#18191c] rounded-xl border border-[#2e2d29]">
+                <button
+                  type="button"
+                  onClick={() => setOutputPurpose('print')}
+                  className={`py-2 px-2.5 rounded-lg text-xs font-serif-sc transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                    outputPurpose === 'print'
+                      ? 'bg-[#e6c382] text-[#141416] font-semibold shadow-sm'
+                      : 'text-[#9e9687] hover:text-[#f0ebd9]'
+                  }`}
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>实体印刷规范 (300DPI)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOutputPurpose('social')}
+                  className={`py-2 px-2.5 rounded-lg text-xs font-serif-sc transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                    outputPurpose === 'social'
+                      ? 'bg-[#e6c382] text-[#141416] font-semibold shadow-sm'
+                      : 'text-[#9e9687] hover:text-[#f0ebd9]'
+                  }`}
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>社交分享长图 / 拼版</span>
+                </button>
+              </div>
+
+              {outputPurpose === 'print' && (
+                <div className="space-y-3 p-3.5 bg-[#18191d] border border-[#3a342a] rounded-xl">
+                  <div className="text-xs font-serif-sc font-semibold text-[#e6c382]">
+                    选择实体打印规格（严格 300 DPI）
+                  </div>
+                  <div className="space-y-1.5">
+                    {(Object.keys(PRINT_SPECS) as PrintSpecId[]).map((sid) => {
+                      const sp = PRINT_SPECS[sid];
+                      const active = printSpecId === sid;
+                      return (
+                        <button
+                          key={sid}
+                          type="button"
+                          onClick={() => setPrintSpecId(sid)}
+                          className={`w-full p-2.5 rounded-lg border text-left transition-all ${
+                            active
+                              ? 'bg-[#2a251d] border-[#e6c382] text-[#f5efe4]'
+                              : 'bg-[#121316] border-[#2c2a24] text-[#9e9687] hover:text-[#e2dccf]'
+                          }`}
+                        >
+                          <div className="text-xs font-serif-sc font-medium">{sp.label}</div>
+                          <div className="text-[10.5px] font-mono-data opacity-75 mt-0.5">
+                            {sp.desc}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="pt-1 grid grid-cols-1 gap-2 text-xs font-serif-sc text-[#d5cdbe]">
+                    {printSpecId === 'china-post-bleed' && (
+                      <label className="flex items-center justify-between gap-2 cursor-pointer">
+                        <span>显示四角裁切线与 3mm 出血标识</span>
+                        <input
+                          type="checkbox"
+                          checked={showCropMarks}
+                          onChange={(e) => setShowCropMarks(e.target.checked)}
+                          className="rounded accent-[#e6c382]"
+                        />
+                      </label>
+                    )}
+                    <label className="flex items-center justify-between gap-2 cursor-pointer">
+                      <span>背面预留中国邮政贴邮票位与地址栏</span>
+                      <input
+                        type="checkbox"
+                        checked={includePostalArea}
+                        onChange={(e) => setIncludePostalArea(e.target.checked)}
+                        className="rounded accent-[#e6c382]"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {/* Face Choice Selector (for social screenshot mode) */}
+              {outputPurpose === 'social' && (
               <div>
                 <label className="text-xs font-serif-sc text-[#a89e8e] mb-2 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-[#e6c382]" />
@@ -716,6 +974,7 @@ export const PostcardScreenshotModal: React.FC<PostcardScreenshotModalProps> = (
                   </button>
                 </div>
               </div>
+              )}
 
               {/* Theme Texture Selection */}
               <div>
@@ -773,115 +1032,126 @@ export const PostcardScreenshotModal: React.FC<PostcardScreenshotModalProps> = (
                 </div>
               </div>
 
-              {/* Aspect Ratio Selection */}
-              <div>
-                <label className="text-xs font-serif-sc text-[#a89e8e] mb-2 flex items-center gap-1.5">
-                  <Sliders className="w-3.5 h-3.5 text-[#e6c382]" />
-                  <span>画幅比例 (适配不同社交平台)</span>
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: 'postcard', label: '经典明信片', desc: '小红书 / 微博横图' },
-                    { id: 'square', label: '1:1 正方形', desc: '朋友圈 / Instagram' },
-                    { id: 'story', label: '9:16 竖版画报', desc: '朋友圈海报 / 快手' },
-                  ].map((ratio) => (
-                    <button
-                      key={ratio.id}
-                      onClick={() => setAspectRatio(ratio.id as any)}
-                      className={`p-2 rounded-lg border text-left transition-all ${
-                        aspectRatio === ratio.id
-                          ? 'bg-[#2a261f] border-[#e6c382] text-[#f0ebd9]'
-                          : 'bg-[#1b1c20] border-[#31302d] text-[#878074] hover:text-[#ded8cb]'
-                      }`}
-                    >
-                      <div className="text-xs font-serif-sc font-medium">{ratio.label}</div>
-                      <div className="text-[10px] font-mono-data opacity-60 mt-0.5">{ratio.desc}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              {/* Aspect Ratio Selection (Social mode only) */}
+              {outputPurpose === 'social' && (
+                <>
+                  <div>
+                    <label className="text-xs font-serif-sc text-[#a89e8e] mb-2 flex items-center gap-1.5">
+                      <Sliders className="w-3.5 h-3.5 text-[#e6c382]" />
+                      <span>画幅比例 (适配不同社交平台)</span>
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[
+                        { id: 'postcard', label: '经典明信片', desc: '小红书 / 微博横图' },
+                        { id: 'square', label: '1:1 正方形', desc: '朋友圈 / Instagram' },
+                        { id: 'story', label: '9:16 竖版画报', desc: '朋友圈海报 / 快手' },
+                      ].map((ratio) => (
+                        <button
+                          key={ratio.id}
+                          onClick={() => setAspectRatio(ratio.id as any)}
+                          className={`p-2 rounded-lg border text-left transition-all ${
+                            aspectRatio === ratio.id
+                              ? 'bg-[#2a261f] border-[#e6c382] text-[#f0ebd9]'
+                              : 'bg-[#1b1c20] border-[#31302d] text-[#878074] hover:text-[#ded8cb]'
+                          }`}
+                        >
+                          <div className="text-xs font-serif-sc font-medium">{ratio.label}</div>
+                          <div className="text-[10px] font-mono-data opacity-60 mt-0.5">{ratio.desc}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-              {/* Toggles for details */}
-              <div className="p-3 bg-[#191a1e] border border-[#2b2a26] rounded-xl space-y-2.5">
-                <div className="text-xs font-serif-sc text-[#a89e8e] mb-1">细节与纹理开关</div>
-                
-                <div className="grid grid-cols-2 gap-2 text-xs font-serif-sc">
-                  <label className="flex items-center gap-2 cursor-pointer text-[#ccc4b5]">
-                    <input
-                      type="checkbox"
-                      checked={enablePaperTexture}
-                      onChange={(e) => setEnablePaperTexture(e.target.checked)}
-                      className="rounded border-[#444] text-[#e6c382] focus:ring-0 bg-[#222]"
-                    />
-                    <span>特种棉纸微粒</span>
-                  </label>
+                  {/* Toggles for details */}
+                  <div className="p-3 bg-[#191a1e] border border-[#2b2a26] rounded-xl space-y-2.5">
+                    <div className="text-xs font-serif-sc text-[#a89e8e] mb-1">细节与纹理开关</div>
+                    
+                    <div className="grid grid-cols-2 gap-2 text-xs font-serif-sc">
+                      <label className="flex items-center gap-2 cursor-pointer text-[#ccc4b5]">
+                        <input
+                          type="checkbox"
+                          checked={enablePaperTexture}
+                          onChange={(e) => setEnablePaperTexture(e.target.checked)}
+                          className="rounded border-[#444] text-[#e6c382] focus:ring-0 bg-[#222]"
+                        />
+                        <span>特种棉纸微粒</span>
+                      </label>
 
-                  <label className="flex items-center gap-2 cursor-pointer text-[#ccc4b5]">
-                    <input
-                      type="checkbox"
-                      checked={enableVignette}
-                      onChange={(e) => setEnableVignette(e.target.checked)}
-                      className="rounded border-[#444] text-[#e6c382] focus:ring-0 bg-[#222]"
-                    />
-                    <span>复古暗角光影</span>
-                  </label>
+                      <label className="flex items-center gap-2 cursor-pointer text-[#ccc4b5]">
+                        <input
+                          type="checkbox"
+                          checked={enableVignette}
+                          onChange={(e) => setEnableVignette(e.target.checked)}
+                          className="rounded border-[#444] text-[#e6c382] focus:ring-0 bg-[#222]"
+                        />
+                        <span>复古暗角光影</span>
+                      </label>
 
-                  <label className="flex items-center gap-2 cursor-pointer text-[#ccc4b5]">
-                    <input
-                      type="checkbox"
-                      checked={enableStamp}
-                      onChange={(e) => setEnableStamp(e.target.checked)}
-                      className="rounded border-[#444] text-[#e6c382] focus:ring-0 bg-[#222]"
-                    />
-                    <span>具身激光邮戳</span>
-                  </label>
+                      <label className="flex items-center gap-2 cursor-pointer text-[#ccc4b5]">
+                        <input
+                          type="checkbox"
+                          checked={enableStamp}
+                          onChange={(e) => setEnableStamp(e.target.checked)}
+                          className="rounded border-[#444] text-[#e6c382] focus:ring-0 bg-[#222]"
+                        />
+                        <span>具身激光邮戳</span>
+                      </label>
 
-                  <label className="flex items-center gap-2 cursor-pointer text-[#ccc4b5]">
-                    <input
-                      type="checkbox"
-                      checked={enableQR}
-                      onChange={(e) => setEnableQR(e.target.checked)}
-                      className="rounded border-[#444] text-[#e6c382] focus:ring-0 bg-[#222]"
-                    />
-                    <span>原声试听二维码</span>
-                  </label>
-                </div>
-              </div>
+                      <label className="flex items-center gap-2 cursor-pointer text-[#ccc4b5]">
+                        <input
+                          type="checkbox"
+                          checked={enableQR}
+                          onChange={(e) => setEnableQR(e.target.checked)}
+                          className="rounded border-[#444] text-[#e6c382] focus:ring-0 bg-[#222]"
+                        />
+                        <span>原声试听二维码</span>
+                      </label>
+                    </div>
+                  </div>
 
-              {/* Quality & Resolution Selection */}
-              <div className="flex items-center justify-between px-3 py-2 bg-[#191a1e] border border-[#2b2a26] rounded-xl text-xs font-serif-sc">
-                <span className="text-[#a89e8e]">分辨率缩放：</span>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setResolutionScale(2.0)}
-                    className={`px-2 py-1 rounded text-xs font-mono-data transition-colors ${
-                      resolutionScale === 2.0 ? 'bg-[#e6c382] text-black font-bold' : 'text-[#888] hover:text-white'
-                    }`}
-                  >
-                    2.0x (1600px)
-                  </button>
-                  <button
-                    onClick={() => setResolutionScale(2.5)}
-                    className={`px-2 py-1 rounded text-xs font-mono-data transition-colors ${
-                      resolutionScale === 2.5 ? 'bg-[#e6c382] text-black font-bold' : 'text-[#888] hover:text-white'
-                    }`}
-                  >
-                    2.5x (推荐 2400px)
-                  </button>
-                  <button
-                    onClick={() => setResolutionScale(3.0)}
-                    className={`px-2 py-1 rounded text-xs font-mono-data transition-colors ${
-                      resolutionScale === 3.0 ? 'bg-[#e6c382] text-black font-bold' : 'text-[#888] hover:text-white'
-                    }`}
-                  >
-                    3.0x (印刷级)
-                  </button>
-                </div>
-              </div>
+                  {/* Quality & Resolution Selection */}
+                  <div className="flex items-center justify-between px-3 py-2 bg-[#191a1e] border border-[#2b2a26] rounded-xl text-xs font-serif-sc">
+                    <span className="text-[#a89e8e]">分辨率缩放：</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setResolutionScale(2.0)}
+                        className={`px-2 py-1 rounded text-xs font-mono-data transition-colors ${
+                          resolutionScale === 2.0 ? 'bg-[#e6c382] text-black font-bold' : 'text-[#888] hover:text-white'
+                        }`}
+                      >
+                        2.0x (1600px)
+                      </button>
+                      <button
+                        onClick={() => setResolutionScale(2.5)}
+                        className={`px-2 py-1 rounded text-xs font-mono-data transition-colors ${
+                          resolutionScale === 2.5 ? 'bg-[#e6c382] text-black font-bold' : 'text-[#888] hover:text-white'
+                        }`}
+                      >
+                        2.5x (推荐 2400px)
+                      </button>
+                      <button
+                        onClick={() => setResolutionScale(3.0)}
+                        className={`px-2 py-1 rounded text-xs font-mono-data transition-colors ${
+                          resolutionScale === 3.0 ? 'bg-[#e6c382] text-black font-bold' : 'text-[#888] hover:text-white'
+                        }`}
+                      >
+                        3.0x (印刷级)
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
-            {/* Action Buttons: Download & Copy to Clipboard */}
+            {/* Action Buttons: Print 300DPI vs Social Download */}
             <div className="pt-2 space-y-2.5">
+              {printFeedback && (
+                <div className="p-2.5 bg-emerald-950/90 border border-emerald-600/50 rounded-xl text-emerald-300 text-xs font-serif-sc flex items-center gap-2 animate-fade-in">
+                  <Check className="w-4 h-4 shrink-0" />
+                  <span>{printFeedback}</span>
+                </div>
+              )}
+
               {exportSuccess && (
                 <div className="p-2.5 bg-emerald-950/90 border border-emerald-600/50 rounded-xl text-emerald-300 text-xs font-serif-sc flex items-center gap-2 animate-fade-in">
                   <Check className="w-4 h-4 shrink-0" />
@@ -896,38 +1166,71 @@ export const PostcardScreenshotModal: React.FC<PostcardScreenshotModalProps> = (
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  onClick={handleCopyToClipboard}
-                  disabled={isExporting}
-                  className="px-4 py-2.5 bg-[#252420] hover:bg-[#322f28] active:scale-[0.98] border border-[#524a3c] rounded-xl text-xs font-serif-sc text-[#eed8b4] transition-all flex items-center justify-center gap-2 shadow-md disabled:opacity-50"
-                  title="直接复制图片数据，可随时在微信聊天框粘贴"
-                >
-                  <Copy className="w-4 h-4 text-[#e6c382]" />
-                  <span>{copySuccess ? '已复制到剪贴板！' : '复制图片到剪贴板'}</span>
-                </button>
+              {outputPurpose === 'print' ? (
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={handleDownloadBothPrintFiles}
+                    disabled={isExporting}
+                    className="w-full px-4 py-3 bg-[#e6c382] hover:bg-[#edd89e] active:scale-[0.98] text-[#141416] rounded-xl text-xs sm:text-sm font-serif-sc font-semibold transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>
+                      {isExporting
+                        ? '正在生成 300DPI 文件...'
+                        : '一键导出正反双面 300DPI 印刷文件 (2张 PNG)'}
+                    </span>
+                  </button>
 
-                <button
-                  onClick={handleDownloadScreenshot}
-                  disabled={isExporting}
-                  className="px-4 py-2.5 bg-[#e6c382] hover:bg-[#edd89e] active:scale-[0.98] text-[#141416] rounded-xl text-xs font-serif-sc font-semibold transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
-                >
-                  {isExporting ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>正在渲染高清截图...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Download className="w-4 h-4" />
-                      <span>下载高清 PNG 图片</span>
-                    </>
-                  )}
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={handleDownloadSinglePrint}
+                    disabled={isExporting}
+                    className="w-full px-4 py-2 bg-[#252420] hover:bg-[#322f28] border border-[#524a3c] rounded-xl text-xs font-serif-sc text-[#eed8b4] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#e6c382]" />
+                    <span>
+                      仅下载当前{printPreviewFace === 'front' ? '正面' : '背面'} (
+                      {PRINT_SPECS[printSpecId].widthPx}×{PRINT_SPECS[printSpecId].heightPx}px)
+                    </span>
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={handleCopyToClipboard}
+                    disabled={isExporting}
+                    className="px-4 py-2.5 bg-[#252420] hover:bg-[#322f28] active:scale-[0.98] border border-[#524a3c] rounded-xl text-xs font-serif-sc text-[#eed8b4] transition-all flex items-center justify-center gap-2 shadow-md disabled:opacity-50"
+                    title="直接复制图片数据，可随时在微信聊天框粘贴"
+                  >
+                    <Copy className="w-4 h-4 text-[#e6c382]" />
+                    <span>{copySuccess ? '已复制到剪贴板！' : '复制图片到剪贴板'}</span>
+                  </button>
+
+                  <button
+                    onClick={handleDownloadScreenshot}
+                    disabled={isExporting}
+                    className="px-4 py-2.5 bg-[#e6c382] hover:bg-[#edd89e] active:scale-[0.98] text-[#141416] rounded-xl text-xs font-serif-sc font-semibold transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+                  >
+                    {isExporting ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <span>正在渲染高清截图...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Download className="w-4 h-4" />
+                        <span>下载高清 PNG 图片</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
 
               <div className="text-center text-[10.5px] font-serif-sc text-[#7e7668]">
-                💡 导出的 PNG 图片完全保留特种纸肌理与手写排版，手机长按二维码可直接试听原声
+                {outputPurpose === 'print'
+                  ? '💡 印前建议：选 350g 哑粉纸或特种棉卡（背面勿覆亮膜，确保可盖章/手写与扫码）'
+                  : '💡 导出的 PNG 图片完全保留特种纸肌理与手写排版，手机长按二维码可直接试听原声'}
               </div>
             </div>
           </div>

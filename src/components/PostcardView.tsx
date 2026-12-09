@@ -27,6 +27,7 @@ import { PostcardScreenshotModal } from './PostcardScreenshotModal';
 import { EmotionFingerprint } from './EmotionFingerprint';
 import { VoiceFingerprintModal } from './VoiceFingerprintModal';
 import { computeFingerprintMetrics } from '../utils/voiceFingerprintHelper';
+import { CARD_EDITION_MAP, resolveCardEdition } from '../data/cardEditions';
 import { playPaperFlip } from '../utils/audioSynth';
 import { somaticHaptics } from '../utils/haptics';
 
@@ -133,6 +134,9 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
   const [isPhotoFlipped, setIsPhotoFlipped] = useState(false);
   const [enableTiltPlay, setEnableTiltPlay] = useState(true);
   const currentTheme = themeStyles[selectedTheme];
+  const editionId = resolveCardEdition(postcard);
+  const editionConfig = CARD_EDITION_MAP[editionId];
+  const isElderLargeType = editionId === 'fushou' || Boolean(postcard.welfareMode);
   const cardContainerRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number; time: number }>({ x: 0, y: 0, time: 0 });
 
@@ -475,19 +479,24 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
             {/* Top Postcard Header */}
             <div className="flex items-start justify-between border-b pb-4 mb-6 border-black/10">
               <div>
-                <div className="flex items-center gap-2 text-xs font-mono-data opacity-70 mb-1 flex-wrap">
+                <div className="flex items-center gap-2 text-xs font-mono-data opacity-80 mb-1 flex-wrap">
+                  <span
+                    className="font-serif-sc font-semibold"
+                    style={{ color: editionConfig.sealColorHex }}
+                  >
+                    {editionConfig.name}
+                  </span>
+                  <span aria-hidden="true">·</span>
                   <Calendar className="w-3.5 h-3.5 inline" />
                   <span>{postcard.date}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{postcard.time}</span>
-                  <span aria-hidden="true">·</span>
                   <span>{postcard.moodTag}</span>
-                  {postcard.welfareMode && postcard.elderMeta && (
+                  {(postcard.editionMeta?.recipientOrAge || (postcard.welfareMode && postcard.elderMeta)) && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="font-serif-sc font-semibold text-[#8c5a20]">
-                        银发山河敬老档案 · {postcard.elderMeta.honoredName}
-                        {postcard.elderMeta.age ? ` (${postcard.elderMeta.age}岁)` : ''}
+                      <span className="font-serif-sc font-medium">
+                        {postcard.editionMeta?.recipientOrAge ||
+                          `${postcard.elderMeta?.honoredName}${postcard.elderMeta?.age ? ` (${postcard.elderMeta.age}岁)` : ''}`}
                       </span>
                     </>
                   )}
@@ -495,25 +504,37 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
                 <h2 className="text-2xl sm:text-3xl font-serif-sc font-semibold tracking-tight">
                   {postcard.title}
                 </h2>
-                <div className="flex items-center gap-1.5 text-xs opacity-80 mt-1 font-serif-sc">
-                  <MapPin className="w-3.5 h-3.5 text-[#a88243]" />
-                  <span>{postcard.location}</span>
+                <div className="flex flex-wrap items-center gap-2 text-xs opacity-80 mt-1 font-serif-sc">
+                  <span className="flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5" style={{ color: editionConfig.sealColorHex }} />
+                    <span>{postcard.location}</span>
+                  </span>
+                  {postcard.editionMeta?.milestoneOrOccasion && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{postcard.editionMeta.milestoneOrOccasion}</span>
+                    </>
+                  )}
                 </div>
               </div>
 
-              {/* Postmark Seal Stamp */}
+              {/* Edition Postmark Seal Stamp */}
               <div className="flex flex-col items-center">
-                <div className={`w-20 h-20 postmark-seal ${currentTheme.stampBorder} p-1.5 shadow-sm text-center`}>
-                  <span className="text-[9px] font-mono-data tracking-wider uppercase opacity-75">
-                    {postcard.welfareMode ? 'SILVER ARCHIVE' : 'EMBODIED'}
+                <div
+                  className="w-20 h-20 postmark-seal p-1.5 shadow-sm text-center"
+                  style={{
+                    borderColor: editionConfig.sealColorHex,
+                    color: editionConfig.sealColorHex,
+                  }}
+                >
+                  <span className="text-[8.5px] font-mono-data tracking-wider uppercase opacity-80">
+                    {editionConfig.sealEnglish}
                   </span>
-                  <span className="text-[12px] font-mono-data font-bold leading-tight">
+                  <span className="text-[11px] font-serif-sc font-bold leading-tight my-0.5">
+                    {editionConfig.sealTitle}
+                  </span>
+                  <span className="text-[9px] font-mono-data opacity-80">
                     {postcard.date.slice(5)}
-                  </span>
-                  <span className="text-[8px] font-serif-sc opacity-75">
-                    {postcard.welfareMode
-                      ? (postcard.elderMeta?.hospitalName?.slice(0, 6) || '敬老公益')
-                      : '具身回响'}
                   </span>
                 </div>
               </div>
@@ -664,25 +685,35 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
               </div>
             </div>
 
-            {/* Bottom: Reflection Snippet & Scannable QR Code */}
+            {/* Bottom: Explanation Snippet & Scannable Audio QR Code */}
             <div className="mt-6 pt-5 border-t border-black/10 flex flex-col sm:flex-row items-center justify-between gap-5">
               <div className="flex-1 pr-0 sm:pr-6">
-                <p className="text-xs font-serif-sc tracking-wider opacity-60 mb-1">
-                  〔 具身感官记录 · {postcard.promptQuestion} 〕
+                <p className="text-xs font-serif-sc tracking-wider opacity-65 mb-1">
+                  〔 {editionConfig.name} · {editionConfig.focusDirection} 〕
                 </p>
-                <p className="text-sm font-serif-sc leading-relaxed opacity-90 line-clamp-2">
+                <p
+                  className={`font-serif-sc leading-relaxed opacity-95 line-clamp-2 ${
+                    isElderLargeType ? 'text-base font-medium' : 'text-sm'
+                  }`}
+                >
                   “{postcard.reflectionText}”
                 </p>
-                <div className="mt-2.5 flex items-center gap-3 text-xs opacity-75">
+                <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs opacity-75">
                   <span className="flex items-center gap-1 font-mono-data">
-                    <Headphones className="w-3.5 h-3.5 text-[#a88243]" />
-                    <span>{postcard.listenCount} 人已倾听</span>
+                    <Headphones className="w-3.5 h-3.5" style={{ color: editionConfig.sealColorHex }} />
+                    <span>{postcard.audioDuration || 20}s 原声 · {postcard.listenCount} 人已听</span>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span className="flex items-center gap-1 font-serif-sc">
                     <HeartHandshake className="w-3.5 h-3.5 text-rose-600" />
-                    <span>{postcard.resonances.length} 条心绪共鸣</span>
+                    <span>{postcard.resonances.length} 条留言共鸣</span>
                   </span>
+                  {postcard.editionMeta?.senderRole && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-serif-sc">{postcard.editionMeta.senderRole}</span>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -725,10 +756,10 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
                   </div>
                   <div>
                     <h3 className="text-base font-serif-sc font-semibold">
-                      明信片背面 · 具身感受回响
+                      {editionConfig.name}背面 · 说明与原声留存
                     </h3>
-                    <p className="text-xs opacity-70 font-serif-sc">
-                      在逻辑与结构之外，记录肉身的真实感知与声调
+                    <p className="text-xs opacity-75 font-serif-sc">
+                      {editionConfig.stageLabel} · {editionConfig.focusDirection}
                     </p>
                   </div>
                 </div>
@@ -797,17 +828,15 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
 
               {/* Written Reflection Notes */}
               <div className="mb-5">
-                <label className="block text-xs font-serif-sc text-[#85796a] mb-1.5">
-                  {postcard.welfareMode
-                    ? '传家家书与温情叮咛（大字高清排版，便于长辈与子女共读）：'
-                    : '声音之后的笔录感受（不可被AI替代的肉身体验）：'}
+                <label className="block text-xs font-serif-sc opacity-75 mb-1.5">
+                  {editionConfig.noteLabel}：
                 </label>
                 <textarea
                   value={postcard.reflectionText}
                   onChange={(e) => onUpdatePostcard({ ...postcard, reflectionText: e.target.value })}
-                  placeholder="写下那一刻没说出口的话、皮肤的触感，或内心的微小动荡..."
-                  className={`w-full p-3 bg-white/50 border border-black/15 rounded-xl font-serif-sc leading-relaxed focus:outline-none focus:ring-1 focus:ring-[#a88243] transition-all resize-none text-[#2d2924] ${
-                    postcard.welfareMode ? 'h-28 text-base' : 'h-24 text-sm'
+                  placeholder={editionConfig.notePlaceholder}
+                  className={`w-full p-3 bg-white/55 border border-black/15 rounded-xl font-serif-sc leading-relaxed focus:outline-none focus:ring-1 focus:ring-[#a88243] transition-all resize-none text-[#2d2924] ${
+                    isElderLargeType ? 'h-28 text-base' : 'h-24 text-sm'
                   }`}
                 />
               </div>
