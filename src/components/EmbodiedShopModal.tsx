@@ -59,7 +59,7 @@ const PRODUCTS: ShopProduct[] = [
     price: '¥128 / 套',
     cost: '¥28.0 (特种纯棉水彩纸+黑胡桃木底座+定制皮质信封)',
     margin: '78% 极高客单',
-    image: '/src/assets/images/daily_bonfire_spark_1792074478702.jpg',
+    image: '/images/daily_bonfire_spark_1792074478702.jpg',
     features: [
       '基于 yang0/handraw-style 278 种手绘艺术风格专属重构',
       '德国哈内姆勒 350g 冷压纯棉特种水彩纸微喷',
@@ -77,7 +77,7 @@ const PRODUCTS: ShopProduct[] = [
     price: '¥9.9 / 张',
     cost: '¥2.4 (纸张+冲印+邮费)',
     margin: '75% 高毛利',
-    image: '/src/assets/images/daily_sunset_hands_leaf_1792073758668.jpg',
+    image: '/images/daily_sunset_hands_leaf_1792073758668.jpg',
     features: [
       '特种棉纸温润肌理，触感沉甸甸',
       '永久保存的原声二维码，微信一扫即听',
@@ -95,7 +95,7 @@ const PRODUCTS: ShopProduct[] = [
     price: '¥69 / 盒',
     cost: '¥18.0 (实木展架+12张卡片+定制礼盒)',
     margin: '74% 高毛利',
-    image: '/src/assets/images/daily_morning_kitchen_light_1792073759655.jpg',
+    image: '/images/daily_morning_kitchen_light_1792073759655.jpg',
     features: [
       '每盒含 12 个月份的具身生活切片与原声',
       '北美黑胡桃木纯手工打磨桌面磁吸底座',
@@ -113,7 +113,7 @@ const PRODUCTS: ShopProduct[] = [
     price: '¥199 / 本',
     cost: '¥45.0 (锁线布面精装+特种内页)',
     margin: '77% 极高客单',
-    image: '/src/assets/images/daily_coffee_rain_window_1792073757711.jpg',
+    image: '/images/daily_coffee_rain_window_1792073757711.jpg',
     features: [
       '收录全年所有摄影、五感微读数与心境笔录',
       '特别排版年度情感雷达图与心绪温度波动曲线',
@@ -131,7 +131,7 @@ const PRODUCTS: ShopProduct[] = [
     price: '¥29.9 / 对',
     cost: '¥0.5 (云端信令服务)',
     margin: '98% 纯软件高利润',
-    image: '/src/assets/images/daily_bonfire_spark_1792074478702.jpg',
+    image: '/images/daily_bonfire_spark_1792074478702.jpg',
     features: [
       '你发出一张带锁的摄影正面与微弱心跳声波',
       '对方必须用自己的麦克风录下真实心声方可双向解锁',
@@ -149,7 +149,7 @@ const PRODUCTS: ShopProduct[] = [
     price: '¥1,680 / 季度',
     cost: '¥380.0 (展架+200套特制空白邮资卡)',
     margin: '77% 高毛利B端收入',
-    image: '/src/assets/images/daily_night_rain_lights_1792074479528.jpg',
+    image: '/images/daily_night_rain_lights_1792074478766.jpg',
     features: [
       '提供北欧复古原木桌面投递信箱与陈列架',
       '专属店铺定制邮戳与 200 张专属品牌明信片',
@@ -167,7 +167,7 @@ const PRODUCTS: ShopProduct[] = [
     price: '¥2.8 / 张 (公益整院价)',
     cost: '¥1.4 (350g无酸棉卡+双面微喷)',
     margin: '50% 院方公益普惠成本',
-    image: '/src/assets/images/scenic_tiananmen_autumn_1796788221680.jpg',
+    image: '/images/scenic_tiananmen_autumn_1796788221680.jpg',
     features: [
       '医护 3 分钟代填工作台：上传近照自动羽化融入天安门、长城、漓江等祖国山河',
       '背面大字号传家家书排版 + 定制卫生院公益邮戳 + 声纹情绪图腾印章',
@@ -185,7 +185,7 @@ const PRODUCTS: ShopProduct[] = [
     price: '¥1,280 / 院区 (50位全套)',
     cost: '¥420.0 (50套卡+实木展架+定制礼封)',
     margin: '67% 机构整包合作',
-    image: '/src/assets/images/scenic_great_wall_sunrise_1796788219503.jpg',
+    image: '/images/scenic_great_wall_sunrise_1796788219503.jpg',
     features: [
       '含 50 位长辈全套山河双面卡冲印额度与手工火漆信封（可交由子女珍藏）',
       '配 50 个温润无锐角原木桌面磁吸卡座，可安心摆放在病房床头陪伴长辈',
@@ -203,7 +203,7 @@ const PRODUCTS: ShopProduct[] = [
     price: '¥68 / 年',
     cost: '¥1.0 (存储与带宽)',
     margin: '98% SaaS循环订阅',
-    image: '/src/assets/images/daily_seaside_steps_dusk_1792073758759.jpg',
+    image: '/images/daily_seaside_steps_dusk_1792073758759.jpg',
     features: [
       '解锁 12 款独家艺术胶片与湿版火棉胶调色滤镜',
       '高清无损 FLAC 格式留存你的原始声调颗粒',

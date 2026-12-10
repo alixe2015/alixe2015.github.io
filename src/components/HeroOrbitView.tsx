@@ -98,7 +98,7 @@ export const HeroOrbitView: React.FC<HeroOrbitViewProps> = ({
           }}
         >
           <img
-            src="/src/assets/images/embodied_person_real_1792154169240.jpg"
+            src="/images/embodied_person_real_1792154169240.jpg"
             alt="深思中的具身者"
             className="w-full h-full object-cover object-top"
           />

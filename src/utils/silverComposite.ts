@@ -25,7 +25,7 @@ export interface SilverDignityPrompt {
 }
 
 export const ELDER_DEFAULT_PORTRAIT =
-  '/src/assets/images/elder_sample_portrait_1796788222076.jpg';
+  '/images/elder_sample_portrait_1796788222076.jpg';
 
 export const SILVER_SCENIC_LANDMARKS: SilverScenicLandmark[] = [
   {
@@ -33,7 +33,7 @@ export const SILVER_SCENIC_LANDMARKS: SilverScenicLandmark[] = [
     title: '北京 · 天安门金秋晨曦',
     subtitle: '红墙华表 · 时代荣光',
     blessing: '山河安澜 · 岁月托举',
-    imageUrl: '/src/assets/images/scenic_tiananmen_autumn_1796788221680.jpg',
+    imageUrl: '/images/scenic_tiananmen_autumn_1796788221680.jpg',
     locationLabel: '北京 · 天安门广场',
     warmTint: 'rgba(235, 178, 92, 0.14)',
   },
@@ -42,7 +42,7 @@ export const SILVER_SCENIC_LANDMARKS: SilverScenicLandmark[] = [
     title: '万里长城 · 云海日出雄关',
     subtitle: '千峰披金 · 脊梁巍峨',
     blessing: '福寿绵长 · 精神永驻',
-    imageUrl: '/src/assets/images/scenic_great_wall_sunrise_1796788219503.jpg',
+    imageUrl: '/images/scenic_great_wall_sunrise_1796788219503.jpg',
     locationLabel: '北京 · 慕田峪长城',
     warmTint: 'rgba(224, 165, 85, 0.16)',
   },
@@ -51,7 +51,7 @@ export const SILVER_SCENIC_LANDMARKS: SilverScenicLandmark[] = [
     title: '桂林漓江 · 烟雨清风山水',
     subtitle: '碧水青峦 · 如画江山',
     blessing: '江山清宁 · 平安顺遂',
-    imageUrl: '/src/assets/images/scenic_guilin_river_mist_1796788220118.jpg',
+    imageUrl: '/images/scenic_guilin_river_mist_1796788220118.jpg',
     locationLabel: '广西 · 桂林漓江',
     warmTint: 'rgba(218, 184, 120, 0.12)',
   },
@@ -60,7 +60,7 @@ export const SILVER_SCENIC_LANDMARKS: SilverScenicLandmark[] = [
     title: '故乡原野 · 丰收麦浪家园',
     subtitle: '沃野千里 · 炊烟暖阳',
     blessing: '春华秋实 · 根脉绵延',
-    imageUrl: '/src/assets/images/scenic_golden_wheat_homeland_1796788220847.jpg',
+    imageUrl: '/images/scenic_golden_wheat_homeland_1796788220847.jpg',
     locationLabel: '中原故土 · 丰收麦田',
     warmTint: 'rgba(240, 185, 86, 0.15)',
   },

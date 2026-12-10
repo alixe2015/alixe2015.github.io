@@ -46,8 +46,8 @@ export const SakuraBackdrop: React.FC<SakuraBackdropProps> = ({
         <img
           src={
             isTwilight
-              ? '/src/assets/images/night_sakura_bloom_twilight_1796789478274.jpg'
-              : '/src/assets/images/daylight_sakura_warm_breeze_1796789479432.jpg'
+              ? '/images/night_sakura_bloom_twilight_1796789478274.jpg'
+              : '/images/daylight_sakura_warm_breeze_1796789479432.jpg'
           }
           alt=""
           referrerPolicy="no-referrer"

@@ -355,7 +355,7 @@ export const CircularCarousel: React.FC<CircularCarouselProps> = ({
           }}
         >
           <img
-            src="/src/assets/images/embodied_person_real_1792154169240.jpg"
+            src="/images/embodied_person_real_1792154169240.jpg"
             alt="窗边凝视明信片的具身者"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover object-top"

@@ -60,10 +60,10 @@ export const CARD_EDITIONS: EditionConfig[] = [
       '此刻听见晚辈叫您一声，心里最安稳、最牵挂的念想是什么？',
     ],
     presetImages: [
-      { label: '金秋晨光天安门', url: '/src/assets/images/scenic_tiananmen_autumn_1796788221680.jpg' },
-      { label: '万里长城朝阳', url: '/src/assets/images/scenic_great_wall_sunrise_1796788219503.jpg' },
-      { label: '长辈慈祥肖像', url: '/src/assets/images/elder_sample_portrait_1796788222076.jpg' },
-      { label: '桂林山水故土', url: '/src/assets/images/scenic_guilin_river_mist_1796788220118.jpg' },
+      { label: '金秋晨光天安门', url: '/images/scenic_tiananmen_autumn_1796788221680.jpg' },
+      { label: '万里长城朝阳', url: '/images/scenic_great_wall_sunrise_1796788219503.jpg' },
+      { label: '长辈慈祥肖像', url: '/images/elder_sample_portrait_1796788222076.jpg' },
+      { label: '桂林山水故土', url: '/images/scenic_guilin_river_mist_1796788220118.jpg' },
     ],
   },
   {
@@ -94,10 +94,10 @@ export const CARD_EDITIONS: EditionConfig[] = [
       '今年最勇敢的一次尝试是什么？还记得当时风吹在脸上的感觉吗？',
     ],
     presetImages: [
-      { label: '暖阳林荫亲子行', url: '/src/assets/images/fusui_youth_growth_walk_1796808045637.jpg' },
-      { label: '逆光拾起银杏叶', url: '/src/assets/images/daily_sunset_hands_leaf_1792073758668.jpg' },
-      { label: '清晨水杯微光', url: '/src/assets/images/daily_morning_kitchen_light_1792073759655.jpg' },
-      { label: '金色麦浪故野', url: '/src/assets/images/scenic_golden_wheat_homeland_1796788220847.jpg' },
+      { label: '暖阳林荫亲子行', url: '/images/fusui_youth_growth_walk_1796808045637.jpg' },
+      { label: '逆光拾起银杏叶', url: '/images/daily_sunset_hands_leaf_1792073758668.jpg' },
+      { label: '清晨水杯微光', url: '/images/daily_morning_kitchen_light_1792073759655.jpg' },
+      { label: '金色麦浪故野', url: '/images/scenic_golden_wheat_homeland_1796788220847.jpg' },
     ],
   },
   {
@@ -127,10 +127,10 @@ export const CARD_EDITIONS: EditionConfig[] = [
       '平时总觉得肉麻说不出口的喜欢，趁现在用真实的声音留下来吧。',
     ],
     presetImages: [
-      { label: '黄昏花束与信笺', url: '/src/assets/images/fuxin_youth_love_letter_1796808045168.jpg' },
-      { label: '雨夜霓虹漫步', url: '/src/assets/images/daily_night_rain_lights_1792074478766.jpg' },
-      { label: '海边潮落足迹', url: '/src/assets/images/daily_seaside_steps_dusk_1792073758759.jpg' },
-      { label: '篝火微光对视', url: '/src/assets/images/daily_bonfire_spark_1792074478702.jpg' },
+      { label: '黄昏花束与信笺', url: '/images/fuxin_youth_love_letter_1796808045168.jpg' },
+      { label: '雨夜霓虹漫步', url: '/images/daily_night_rain_lights_1792074478766.jpg' },
+      { label: '海边潮落足迹', url: '/images/daily_seaside_steps_dusk_1792073758759.jpg' },
+      { label: '篝火微光对视', url: '/images/daily_bonfire_spark_1792074478702.jpg' },
     ],
   },
   {
@@ -160,10 +160,10 @@ export const CARD_EDITIONS: EditionConfig[] = [
       '不用客套的群发模板，直接用自己的声音喊出对方的名字问好吧。',
     ],
     presetImages: [
-      { label: '庭院灯笼晚茶', url: '/src/assets/images/fule_adult_festival_tea_1796808045640.jpg' },
-      { label: '雨窗粗陶热咖', url: '/src/assets/images/daily_coffee_rain_window_1792073757711.jpg' },
-      { label: '林间篝火围炉', url: '/src/assets/images/daily_bonfire_spark_1792074478702.jpg' },
-      { label: '晨光窗前桌面', url: '/src/assets/images/daily_morning_kitchen_light_1792073759655.jpg' },
+      { label: '庭院灯笼晚茶', url: '/images/fule_adult_festival_tea_1796808045640.jpg' },
+      { label: '雨窗粗陶热咖', url: '/images/daily_coffee_rain_window_1792073757711.jpg' },
+      { label: '林间篝火围炉', url: '/images/daily_bonfire_spark_1792074478702.jpg' },
+      { label: '晨光窗前桌面', url: '/images/daily_morning_kitchen_light_1792073759655.jpg' },
     ],
   },
 ];
