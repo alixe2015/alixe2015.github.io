@@ -1,6 +1,8 @@
-/public/
-/resources/
+node_modules/
+build/
+dist/
+coverage/
 .DS_Store
-.hugo_build.lock
-/static/
-flying-button-app/node_modules/
+*.log
+.env*
+!.env.example
