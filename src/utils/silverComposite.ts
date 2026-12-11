@@ -138,14 +138,33 @@ export interface SilverCompositeOptions {
   warmthBlend: number; // 0 - 100
 }
 
+export interface SilverCompositeRenderOptions {
+  width?: number;
+  format?: 'png' | 'jpeg';
+  quality?: number;
+  targetCanvas?: HTMLCanvasElement;
+  shouldCommit?: () => boolean;
+}
+
+const imageCache = new Map<string, Promise<HTMLImageElement>>();
+
 function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
+  const cached = imageCache.get(src);
+  if (cached) return cached;
+  const promise = new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = (err) => reject(err);
     img.src = src;
   });
+  imageCache.set(src, promise);
+  if (imageCache.size > 12) {
+    const oldest = imageCache.keys().next().value;
+    if (oldest) imageCache.delete(oldest);
+  }
+  promise.catch(() => imageCache.delete(src));
+  return promise;
 }
 
 function drawImageCover(
@@ -178,10 +197,12 @@ function drawImageCover(
  * feathered radial masking, warm key-light matching, and museum brass seal.
  */
 export async function composeSilverPostcardImage(
-  options: SilverCompositeOptions
+  options: SilverCompositeOptions,
+  render: SilverCompositeRenderOptions = {}
 ): Promise<string> {
-  const width = 1200;
-  const height = 900;
+  const width = render.width ?? 1200;
+  const height = Math.round(width * 0.75);
+  const scale = width / 1200;
   // Each composite draws on its own canvas so overlapping async runs can never
   // accumulate multiple offset copies of the portrait on a shared canvas.
   const canvas = document.createElement('canvas');
@@ -224,8 +245,8 @@ export async function composeSilverPostcardImage(
   // 2. Prepare Feathered Portrait Layer on Offscreen Canvas
   const centerX = width * (0.5 + options.portraitOffsetX / 100);
   const centerY = height * (0.58 + options.portraitOffsetY / 100);
-  const boxW = Math.round(520 * options.portraitScale);
-  const boxH = Math.round(660 * options.portraitScale);
+  const boxW = Math.round(520 * options.portraitScale * scale);
+  const boxH = Math.round(660 * options.portraitScale * scale);
 
   // Soft warm rim halo behind the elder portrait ("山河暖阳托举感")
   const haloGrad = ctx.createRadialGradient(
@@ -299,8 +320,8 @@ export async function composeSilverPostcardImage(
   // 3. Subtle museum gold inner hairline frame
   ctx.save();
   ctx.strokeStyle = 'rgba(245, 224, 178, 0.45)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(24, 24, width - 48, height - 48);
+  ctx.lineWidth = 2 * scale;
+  ctx.strokeRect(24 * scale, 24 * scale, width - 48 * scale, height - 48 * scale);
 
   // Corner archival inscription (bottom-left)
   const displayName = options.honoredName.trim() || '敬爱的长辈';
@@ -311,25 +332,42 @@ export async function composeSilverPostcardImage(
 
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(255, 244, 222, 0.92)';
-  ctx.font = '600 28px "Noto Serif SC", serif';
+  ctx.font = `600 ${28 * scale}px "Noto Serif SC", serif`;
   ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
-  ctx.shadowBlur = 12;
-  ctx.fillText(`${displayName}${ageSuffix} · ${options.scenic.title}`, 52, height - 86);
+  ctx.shadowBlur = 12 * scale;
+  ctx.fillText(
+    `${displayName}${ageSuffix} · ${options.scenic.title}`,
+    52 * scale,
+    height - 86 * scale
+  );
 
   ctx.fillStyle = 'rgba(230, 195, 130, 0.95)';
-  ctx.font = '500 20px "Noto Serif SC", serif';
+  ctx.font = `500 ${20 * scale}px "Noto Serif SC", serif`;
   ctx.fillText(
     `岁月山河 · 敬老荣光纪念${hospitalSuffix}`,
-    52,
-    height - 52
+    52 * scale,
+    height - 52 * scale
   );
 
   // Corner brass tribute seal (bottom-right)
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(255, 244, 222, 0.85)';
-  ctx.font = '500 19px "Noto Serif SC", serif';
-  ctx.fillText(options.scenic.blessing, width - 52, height - 56);
+  ctx.font = `500 ${19 * scale}px "Noto Serif SC", serif`;
+  ctx.fillText(options.scenic.blessing, width - 52 * scale, height - 56 * scale);
   ctx.restore();
 
-  return canvas.toDataURL('image/png', 0.94);
+  if (render.targetCanvas) {
+    if (render.shouldCommit && !render.shouldCommit()) return '';
+    const target = render.targetCanvas;
+    if (target.width !== width) target.width = width;
+    if (target.height !== height) target.height = height;
+    target.getContext('2d')?.drawImage(canvas, 0, 0);
+    return '';
+  }
+
+  const format = render.format ?? 'png';
+  return canvas.toDataURL(
+    format === 'jpeg' ? 'image/jpeg' : 'image/png',
+    render.quality ?? (format === 'jpeg' ? 0.82 : 0.94)
+  );
 }

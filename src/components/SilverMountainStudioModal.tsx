@@ -26,6 +26,7 @@ import {
   SILVER_ART_PRESETS,
   SILVER_DIGNITY_PROMPTS,
   composeSilverPostcardImage,
+  type SilverCompositeOptions,
 } from '../utils/silverComposite';
 import { generatePostcardQR } from '../utils/qrHelper';
 import { computeFingerprintMetrics } from '../utils/voiceFingerprintHelper';
@@ -42,6 +43,10 @@ interface SilverMountainStudioModalProps {
   onClose: () => void;
   onAddPostcard: (newPostcard: PostcardEntry) => void;
 }
+
+const PREVIEW_WIDTH = 640;
+const PREVIEW_QUALITY = 0.82;
+const PREVIEW_INTERVAL_MS = 30;
 
 export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps> = ({
   isOpen,
@@ -66,6 +71,7 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
   const [featherStrength, setFeatherStrength] = useState<number>(0.65);
   const [warmthBlend, setWarmthBlend] = useState<number>(65);
   const [compositedDataUrl, setCompositedDataUrl] = useState<string>('');
+  const [hasPreview, setHasPreview] = useState<boolean>(false);
   const [isCompositing, setIsCompositing] = useState<boolean>(false);
 
   // Step 2: Dignity Prompt, Dialect Audio & Large-Type Family Letter
@@ -85,7 +91,11 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
   const [exportFeedback, setExportFeedback] = useState<string | null>(null);
 
   const doublePrintRef = useRef<HTMLDivElement | null>(null);
-  const composeSeq = useRef(0);
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const previewTimer = useRef<number | null>(null);
+  const previewSeq = useRef(0);
+  const hiresSeq = useRef(0);
+  const latestOptions = useRef<SilverCompositeOptions | null>(null);
 
   const selectedScenic =
     SILVER_SCENIC_LANDMARKS.find((s) => s.id === selectedScenicId) || SILVER_SCENIC_LANDMARKS[0];
@@ -94,36 +104,45 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
   const selectedPrompt =
     SILVER_DIGNITY_PROMPTS.find((p) => p.id === selectedPromptId) || SILVER_DIGNITY_PROMPTS[0];
 
-  // Re-composite image whenever parameters change
+  const buildCompositeOptions = (): SilverCompositeOptions => ({
+    scenic: selectedScenic,
+    portraitUrl,
+    artPreset: selectedArt,
+    honoredName,
+    age,
+    hospitalName,
+    portraitScale,
+    portraitOffsetX,
+    portraitOffsetY,
+    featherStrength,
+    warmthBlend,
+  });
+
+  // 拖动参数时只做低分辨率预览合成，高清成图只在进入第三步或导出时生成
   useEffect(() => {
     if (!isOpen) return;
-    let cancelled = false;
-    const runId = ++composeSeq.current;
-    const timer = window.setTimeout(async () => {
-      setIsCompositing(true);
-      const dataUrl = await composeSilverPostcardImage({
-        scenic: selectedScenic,
-        portraitUrl,
-        artPreset: selectedArt,
-        honoredName,
-        age,
-        hospitalName,
-        portraitScale,
-        portraitOffsetX,
-        portraitOffsetY,
-        featherStrength,
-        warmthBlend,
-      });
-      if (cancelled || runId !== composeSeq.current) return;
-      if (dataUrl) {
-        setCompositedDataUrl(dataUrl);
-      }
-      setIsCompositing(false);
-    }, 80);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
+    const options = buildCompositeOptions();
+    latestOptions.current = options;
+
+    if (previewTimer.current === null) {
+      previewTimer.current = window.setTimeout(() => {
+        previewTimer.current = null;
+        const runId = ++previewSeq.current;
+        setIsCompositing(true);
+        const target = previewCanvasRef.current;
+        composeSilverPostcardImage(latestOptions.current!, {
+          width: PREVIEW_WIDTH,
+          format: 'jpeg',
+          quality: PREVIEW_QUALITY,
+          targetCanvas: target ?? undefined,
+          shouldCommit: () => runId === previewSeq.current,
+        }).then((dataUrl) => {
+          if (runId !== previewSeq.current) return;
+          if (target) setHasPreview(true);
+          setIsCompositing(false);
+        });
+      }, PREVIEW_INTERVAL_MS);
+    }
   }, [
     isOpen,
     selectedScenic,
@@ -139,6 +158,15 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
     warmthBlend,
   ]);
 
+  useEffect(() => {
+    return () => {
+      if (previewTimer.current !== null) window.clearTimeout(previewTimer.current);
+      previewTimer.current = null;
+      ++previewSeq.current;
+      ++hiresSeq.current;
+    };
+  }, []);
+
   // Generate QR for preview
   useEffect(() => {
     if (!isOpen) return;
@@ -150,6 +178,23 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
   if (!isOpen) return null;
 
   const todayStr = new Date().toISOString().split('T')[0];
+
+  // 导出、入档、进入第三步前才按当前参数补一张 1200×900 高清图
+  const ensureHiRes = async (): Promise<string> => {
+    const runId = ++hiresSeq.current;
+    const dataUrl = await composeSilverPostcardImage(buildCompositeOptions());
+    if (runId === hiresSeq.current && dataUrl) {
+      setCompositedDataUrl(dataUrl);
+    }
+    return dataUrl;
+  };
+
+  const handleStepSelect = async (nextStep: 1 | 2 | 3) => {
+    if (nextStep === 3) {
+      await ensureHiRes();
+    }
+    setStep(nextStep);
+  };
 
   const handlePortraitUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -184,10 +229,11 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
     setWarmthBlend(65);
   };
 
-  const handleDownloadFrontOnly = () => {
-    if (!compositedDataUrl) return;
+  const handleDownloadFrontOnly = async () => {
+    const imageUrl = await ensureHiRes();
+    if (!imageUrl) return;
     const a = document.createElement('a');
-    a.href = compositedDataUrl;
+    a.href = imageUrl;
     a.download = `银发山河_正面合影_${honoredName || '长辈'}_${todayStr}.png`;
     a.click();
     setExportFeedback('已保存高清正面山河肖像 (PNG)');
@@ -198,6 +244,16 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
     if (!doublePrintRef.current) return;
     setIsExportingSheet(true);
     try {
+      await ensureHiRes();
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      });
+      const printImage = doublePrintRef.current.querySelector('img');
+      if (printImage) {
+        try {
+          await printImage.decode();
+        } catch {}
+      }
       const dataUrl = await toPng(doublePrintRef.current, {
         cacheBust: true,
         pixelRatio: 2,
@@ -220,8 +276,10 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
     setIsExportingSheet(true);
     try {
       const qr = previewQrUrl || (await generatePostcardQR(previewId));
+      const finalImage = await ensureHiRes();
       const silverPrintCard: PostcardEntry = {
         ...previewPostcardForPrint,
+        imageUrl: finalImage || selectedScenic.imageUrl,
         edition: 'fushou',
         welfareMode: true,
         qrCodeDataUrl: qr,
@@ -263,7 +321,7 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
     setIsSavingArchive(true);
     try {
       const qr = previewQrUrl || (await generatePostcardQR(previewId));
-      const finalImage = compositedDataUrl || selectedScenic.imageUrl;
+      const finalImage = (await ensureHiRes()) || selectedScenic.imageUrl;
       const newEntry: PostcardEntry = {
         id: previewId,
         date: todayStr,
@@ -397,7 +455,7 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
               <button
                 key={item.num}
                 type="button"
-                onClick={() => setStep(item.num as 1 | 2 | 3)}
+                onClick={() => handleStepSelect(item.num as 1 | 2 | 3)}
                 className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-serif-sc whitespace-nowrap shrink-0 transition-all flex items-center gap-2 ${
                   active
                     ? 'bg-[#e6c382] text-[#141416] font-semibold shadow-sm'
@@ -435,15 +493,15 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
 
                 {/* Live Result Image */}
                 <div className="relative aspect-[4/3] w-full rounded-xl overflow-hidden border border-[#423b2f] bg-[#1a1815] shadow-xl">
-                  {compositedDataUrl ? (
-                    <img
-                      src={compositedDataUrl}
-                      alt="山河肖像实时合成"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-sm font-serif-sc text-[#9c9486]">
+                  <canvas
+                    ref={previewCanvasRef}
+                    width={PREVIEW_WIDTH}
+                    height={PREVIEW_WIDTH * 0.75}
+                    aria-label="山河肖像实时合成"
+                    className="block w-full h-full"
+                  />
+                  {!hasPreview && (
+                    <div className="absolute inset-0 flex items-center justify-center text-sm font-serif-sc text-[#9c9486]">
                       正在融光合成山河肖像...
                     </div>
                   )}
@@ -1018,7 +1076,7 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
           {step < 3 ? (
             <button
               type="button"
-              onClick={() => setStep((step + 1) as 1 | 2 | 3)}
+              onClick={() => handleStepSelect((step + 1) as 1 | 2 | 3)}
               className="px-5 py-2 bg-[#e6c382] hover:bg-[#edd29b] text-[#141416] rounded-lg text-xs sm:text-sm font-serif-sc font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <span>{step === 1 ? '下一步：录制声音与家书' : '下一步：预览双面冲印版'}</span>
