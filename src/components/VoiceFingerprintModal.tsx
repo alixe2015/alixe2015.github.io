@@ -21,6 +21,7 @@ import {
 import { EmotionFingerprint } from './EmotionFingerprint';
 import { computeFingerprintMetrics, drawFingerprintOnCanvas } from '../utils/voiceFingerprintHelper';
 import { ambientPlayer } from '../utils/audioSynth';
+import { resolveAudioUrl } from '../utils/audioStore';
 import confetti from 'canvas-confetti';
 
 interface VoiceFingerprintModalProps {
@@ -47,6 +48,7 @@ export const VoiceFingerprintModal: React.FC<VoiceFingerprintModalProps> = ({
 
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
   const timerRef = useRef<number | null>(null);
+  const playSeqRef = useRef(0);
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const metrics = computeFingerprintMetrics(postcard);
@@ -54,26 +56,33 @@ export const VoiceFingerprintModal: React.FC<VoiceFingerprintModalProps> = ({
 
   useEffect(() => {
     return () => {
+      playSeqRef.current += 1;
       if (timerRef.current) clearInterval(timerRef.current);
       if (audioElementRef.current) audioElementRef.current.pause();
       ambientPlayer.stop();
     };
   }, []);
 
-  const handleTogglePlay = () => {
+  const handleTogglePlay = async () => {
     if (isPlaying) {
+      playSeqRef.current += 1;
       setIsPlaying(false);
       if (timerRef.current) clearInterval(timerRef.current);
       if (audioElementRef.current) audioElementRef.current.pause();
       ambientPlayer.stop();
     } else {
+      const seq = ++playSeqRef.current;
       setIsPlaying(true);
-      const audioUrl = postcard.audioUrl;
-      if (audioUrl && audioUrl.startsWith('data:audio')) {
+      const resolvedUrl = await resolveAudioUrl(postcard.audioUrl);
+      if (seq !== playSeqRef.current) return;
+
+      if (!resolvedUrl || resolvedUrl.startsWith('synth-voice://') || resolvedUrl.startsWith('mock://')) {
+        startSynthTimer();
+      } else {
         if (!audioElementRef.current) {
-          audioElementRef.current = new Audio(audioUrl);
+          audioElementRef.current = new Audio(resolvedUrl);
         } else {
-          audioElementRef.current.src = audioUrl;
+          audioElementRef.current.src = resolvedUrl;
         }
 
         audioElementRef.current.ontimeupdate = () => {
@@ -91,8 +100,6 @@ export const VoiceFingerprintModal: React.FC<VoiceFingerprintModalProps> = ({
           // fallback
           startSynthTimer();
         });
-      } else {
-        startSynthTimer();
       }
     }
   };

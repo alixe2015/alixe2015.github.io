@@ -16,6 +16,7 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import { ambientPlayer } from '../utils/audioSynth';
+import { resolveAudioUrl } from '../utils/audioStore';
 import { EmotionFingerprint } from './EmotionFingerprint';
 import { VoiceFingerprintModal } from './VoiceFingerprintModal';
 import { computeFingerprintMetrics } from '../utils/voiceFingerprintHelper';
@@ -47,6 +48,7 @@ export const ListenRoomModal: React.FC<ListenRoomModalProps> = ({
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
   const isUsingAmbientSynthRef = useRef<boolean>(false);
   const timerRef = useRef<number | null>(null);
+  const playSeqRef = useRef(0);
 
   const totalDuration = postcard.audioDuration || 25;
 
@@ -55,15 +57,19 @@ export const ListenRoomModal: React.FC<ListenRoomModalProps> = ({
     handlePlay();
 
     return () => {
+      playSeqRef.current += 1;
       if (timerRef.current) clearInterval(timerRef.current);
       if (audioElementRef.current) audioElementRef.current.pause();
       ambientPlayer.stop();
     };
   }, [postcard.id]);
 
-  const handlePlay = () => {
-    const audioUrl = postcard.audioUrl;
-    if (!audioUrl || audioUrl.startsWith('synth-voice://') || !audioUrl.startsWith('data:audio')) {
+  const handlePlay = async () => {
+    const seq = ++playSeqRef.current;
+    const resolvedUrl = await resolveAudioUrl(postcard.audioUrl);
+    if (seq !== playSeqRef.current) return;
+
+    if (!resolvedUrl || resolvedUrl.startsWith('synth-voice://') || resolvedUrl.startsWith('mock://')) {
       // Use Web Audio ambient synthesizer
       isUsingAmbientSynthRef.current = true;
       setIsPlaying(true);
@@ -83,9 +89,9 @@ export const ListenRoomModal: React.FC<ListenRoomModalProps> = ({
     } else {
       isUsingAmbientSynthRef.current = false;
       if (!audioElementRef.current) {
-        audioElementRef.current = new Audio(audioUrl);
+        audioElementRef.current = new Audio(resolvedUrl);
       } else {
-        audioElementRef.current.src = audioUrl;
+        audioElementRef.current.src = resolvedUrl;
       }
 
       audioElementRef.current.ontimeupdate = () => {
@@ -108,6 +114,7 @@ export const ListenRoomModal: React.FC<ListenRoomModalProps> = ({
   };
 
   const handlePause = () => {
+    playSeqRef.current += 1;
     if (isUsingAmbientSynthRef.current) {
       ambientPlayer.stop();
     } else if (audioElementRef.current) {

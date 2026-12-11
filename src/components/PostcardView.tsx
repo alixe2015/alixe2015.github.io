@@ -214,6 +214,15 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
     });
   };
 
+  const handleAudioCleared = () => {
+    onUpdatePostcard({
+      ...postcard,
+      audioUrl: undefined,
+      audioDuration: undefined,
+      audioWaveformData: undefined,
+    });
+  };
+
   const handleThemeChange = (newTheme: PostcardTheme) => {
     setSelectedTheme(newTheme);
     onUpdatePostcard({
@@ -823,6 +832,7 @@ export const PostcardView: React.FC<PostcardViewProps> = ({
                   initialAudioUrl={postcard.audioUrl}
                   initialDuration={postcard.audioDuration}
                   onAudioSaved={handleAudioSaved}
+                  onAudioCleared={handleAudioCleared}
                 />
               </div>
 

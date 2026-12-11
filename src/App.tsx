@@ -3,6 +3,7 @@ import { CardEdition, PostcardEntry, ResonanceComment } from './types';
 import { INITIAL_POSTCARDS } from './data/seedData';
 import { CARD_EDITIONS, CARD_EDITION_MAP, resolveCardEdition } from './data/cardEditions';
 import { generatePostcardQR } from './utils/qrHelper';
+import { dataUrlToBlob, saveAudioBlob } from './utils/audioStore';
 import { TopNav, NavTab } from './components/TopNav';
 import { PostcardView } from './components/PostcardView';
 import { YearRetrospective } from './components/YearRetrospective';
@@ -137,9 +138,10 @@ export default function App() {
   const [isScreenAuraActive, setIsScreenAuraActive] = useState(false);
 
   useEffect(() => {
-    const initQRs = async () => {
+    let cancelled = false;
+    const initStoredCards = async () => {
       let changed = false;
-      const updated = await Promise.all(
+      const withQr = await Promise.all(
         postcards.map(async (card) => {
           if (!card.qrCodeDataUrl) {
             const qr = await generatePostcardQR(card.id);
@@ -149,14 +151,34 @@ export default function App() {
           return card;
         })
       );
-      if (changed) {
-        setPostcards(updated);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-        } catch {}
-      }
+
+      // 把历史录音的内嵌 base64 迁到 IndexedDB，localStorage 里只留短 token
+      let migratedAny = false;
+      const migrated = await Promise.all(
+        withQr.map(async (card) => {
+          if (!card.audioUrl || !card.audioUrl.startsWith('data:audio')) return card;
+          const blob = dataUrlToBlob(card.audioUrl);
+          if (!blob) return card;
+          try {
+            const token = await saveAudioBlob(blob);
+            migratedAny = true;
+            return { ...card, audioUrl: token };
+          } catch {
+            return card;
+          }
+        })
+      );
+
+      if (cancelled || (!changed && !migratedAny)) return;
+      setPostcards(migrated);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+      } catch {}
     };
-    initQRs();
+    initStoredCards();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {

@@ -124,6 +124,11 @@ export const CreatePostcardModal: React.FC<CreatePostcardModalProps> = ({
     setWaveform(wf);
   };
 
+  const handleAudioCleared = () => {
+    setAudioUrl(undefined);
+    setAudioDuration(0);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !imageUrl || isProcessingImage) return;
@@ -454,7 +459,7 @@ export const CreatePostcardModal: React.FC<CreatePostcardModalProps> = ({
               “{selectedPrompt}”
             </div>
 
-            <VoiceRecorder onAudioSaved={handleAudioSaved} />
+            <VoiceRecorder onAudioSaved={handleAudioSaved} onAudioCleared={handleAudioCleared} />
           </div>
 
           {/* Step 3: Explanation & Message */}

@@ -1,17 +1,95 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Mic, Square, Play, Pause, RotateCcw, Volume2, Sparkles, Activity, Download } from 'lucide-react';
+import {
+  Mic,
+  Square,
+  Play,
+  Pause,
+  RotateCcw,
+  Volume2,
+  Sparkles,
+  Activity,
+  Download,
+  Upload,
+  Check,
+  X,
+  FileAudio,
+} from 'lucide-react';
 import { blobToBase64, ambientPlayer } from '../utils/audioSynth';
+import { deleteAudioByUrl, resolveAudioUrl, saveAudioBlob } from '../utils/audioStore';
 
 interface VoiceRecorderProps {
   initialAudioUrl?: string;
   initialDuration?: number;
   onAudioSaved: (audioUrl: string, duration: number, waveform: number[]) => void;
+  onAudioCleared?: () => void;
+}
+
+interface PendingUpload {
+  fileName: string;
+  objectUrl: string;
+  duration: number;
+  blob: Blob;
+}
+
+const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
+const MAX_AUDIO_SECONDS = 180;
+const AUDIO_ACCEPT = 'audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.webm,.mp4';
+const AUDIO_EXTENSIONS = ['mp3', 'm4a', 'aac', 'wav', 'ogg', 'oga', 'webm', 'mp4', 'amr'];
+
+function fileExtension(name: string): string {
+  const dot = name.lastIndexOf('.');
+  return dot >= 0 ? name.slice(dot + 1).toLowerCase() : '';
+}
+
+function isSupportedAudioFile(file: File): boolean {
+  if (file.type.startsWith('audio/')) return true;
+  return AUDIO_EXTENSIONS.includes(fileExtension(file.name));
+}
+
+function probeAudioDuration(url: string): Promise<number> {
+  return new Promise<number>((resolve, reject) => {
+    const audio = document.createElement('audio');
+    let settled = false;
+    const cleanup = () => {
+      audio.onloadedmetadata = null;
+      audio.onerror = null;
+      window.clearTimeout(timer);
+      audio.removeAttribute('src');
+      audio.load();
+    };
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      fn();
+    };
+    const timer = window.setTimeout(() => {
+      finish(() => reject(new Error('audio metadata timeout')));
+    }, 10000);
+
+    audio.preload = 'metadata';
+    audio.onloadedmetadata = () => {
+      const duration = audio.duration;
+      if (Number.isFinite(duration) && duration > 0) {
+        finish(() => resolve(duration));
+      } else {
+        finish(() => reject(new Error('invalid audio duration')));
+      }
+    };
+    audio.onerror = () => finish(() => reject(new Error('audio load error')));
+    audio.src = url;
+  });
+}
+
+function generateWaveform(): number[] {
+  return Array.from({ length: 16 }, () => Math.floor(Math.random() * 60) + 30);
 }
 
 export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   initialAudioUrl,
   initialDuration = 0,
   onAudioSaved,
+  onAudioCleared,
 }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -20,12 +98,23 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   const [audioUrl, setAudioUrl] = useState<string | undefined>(initialAudioUrl);
   const [audioDuration, setAudioDuration] = useState<number>(initialDuration);
   const [hasMicPermission, setHasMicPermission] = useState<boolean | null>(null);
+  const [playbackSrc, setPlaybackSrc] = useState<string | undefined>(undefined);
+  const [pendingUpload, setPendingUpload] = useState<PendingUpload | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isPreparingUpload, setIsPreparingUpload] = useState(false);
+  const [isSavingUpload, setIsSavingUpload] = useState(false);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerIntervalRef = useRef<number | null>(null);
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
   const isUsingAmbientSynthRef = useRef<boolean>(false);
+  const playbackTimerRef = useRef<number | null>(null);
+  const recordSecondsRef = useRef(0);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingUploadRef = useRef<PendingUpload | null>(null);
+  const audioUrlRef = useRef<string | undefined>(initialAudioUrl);
+  audioUrlRef.current = audioUrl;
 
   // Web Audio Visualizer Refs
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -35,13 +124,51 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   const dataArrayRef = useRef<Uint8Array | null>(null);
 
   useEffect(() => {
+    pendingUploadRef.current = pendingUpload;
+  }, [pendingUpload]);
+
+  // Resolve IndexedDB audio tokens into playable object URLs
+  useEffect(() => {
+    let cancelled = false;
+
+    if (audioElementRef.current) audioElementRef.current.pause();
+    if (playbackTimerRef.current) {
+      clearInterval(playbackTimerRef.current);
+      playbackTimerRef.current = null;
+    }
+    setIsPlaying(false);
+    setPlaybackSeconds(0);
+
+    if (!audioUrl) {
+      setPlaybackSrc(undefined);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    resolveAudioUrl(audioUrl)
+      .then((resolved) => {
+        if (!cancelled) setPlaybackSrc(resolved);
+      })
+      .catch(() => {
+        if (!cancelled) setPlaybackSrc(undefined);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [audioUrl]);
+
+  useEffect(() => {
     return () => {
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+      if (playbackTimerRef.current) clearInterval(playbackTimerRef.current);
       if (audioElementRef.current) audioElementRef.current.pause();
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
       if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
         try { audioContextRef.current.close(); } catch {}
       }
+      if (pendingUploadRef.current) URL.revokeObjectURL(pendingUploadRef.current.objectUrl);
       ambientPlayer.stop();
     };
   }, []);
@@ -51,6 +178,16 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     const m = Math.floor(secs / 60);
     const s = Math.floor(secs % 60);
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
+  const persistAudioBlob = async (blob: Blob): Promise<string> => {
+    try {
+      return await saveAudioBlob(blob);
+    } catch (err) {
+      // IndexedDB 不可用时退回内嵌 data URL，至少不丢音频
+      console.warn('IndexedDB audio save failed, falling back to inline data URL', err);
+      return blobToBase64(blob);
+    }
   };
 
   // Start real-time organic dynamic waveform renderer on canvas
@@ -187,24 +324,29 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
         };
 
         mediaRecorder.onstop = async () => {
-          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-          const base64 = await blobToBase64(audioBlob);
-          setAudioUrl(base64);
-          setAudioDuration(recordingSeconds);
-
-          const generatedWaveform = Array.from({ length: 16 }, () => Math.floor(Math.random() * 60) + 30);
-          onAudioSaved(base64, recordingSeconds, generatedWaveform);
+          const mime = mediaRecorder.mimeType || 'audio/webm';
+          const audioBlob = new Blob(audioChunksRef.current, { type: mime });
+          const duration = Math.max(1, Math.round(recordSecondsRef.current));
+          const generatedWaveform = generateWaveform();
+          const previousUrl = audioUrlRef.current;
+          const persistedUrl = await persistAudioBlob(audioBlob);
+          setAudioUrl(persistedUrl);
+          setAudioDuration(duration);
+          onAudioSaved(persistedUrl, duration, generatedWaveform);
           stream.getTracks().forEach((track) => track.stop());
+          void deleteAudioByUrl(previousUrl);
         };
 
         mediaRecorder.start();
         setIsRecording(true);
+        recordSecondsRef.current = 0;
         setRecordingSeconds(0);
         startCanvasVisualizer(stream);
 
         if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
         timerIntervalRef.current = window.setInterval(() => {
-          setRecordingSeconds((prev) => prev + 1);
+          recordSecondsRef.current += 1;
+          setRecordingSeconds(recordSecondsRef.current);
         }, 1000);
       } else {
         throw new Error('getUserMedia not supported');
@@ -213,12 +355,14 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       console.warn('Microphone access unavailable or denied, falling back to simulated voice recording mode', err);
       setHasMicPermission(false);
       setIsRecording(true);
+      recordSecondsRef.current = 0;
       setRecordingSeconds(0);
       startCanvasVisualizer();
 
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
       timerIntervalRef.current = window.setInterval(() => {
-        setRecordingSeconds((prev) => prev + 1);
+        recordSecondsRef.current += 1;
+        setRecordingSeconds(recordSecondsRef.current);
       }, 1000);
     }
   };
@@ -236,7 +380,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
     } else {
-      const duration = Math.max(recordingSeconds, 6);
+      const duration = Math.max(recordSecondsRef.current, 6);
       setAudioDuration(duration);
       const simulatedWaveform = Array.from({ length: 16 }, () => Math.floor(Math.random() * 60) + 35);
       const simulatedAudio = 'synth-voice://ambient-warmth';
@@ -248,13 +392,17 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   };
 
   const togglePlayback = () => {
-    if (!audioUrl) return;
+    if (!playbackSrc) return;
 
     if (isPlaying) {
       if (isUsingAmbientSynthRef.current) {
         ambientPlayer.stop();
       } else if (audioElementRef.current) {
         audioElementRef.current.pause();
+      }
+      if (playbackTimerRef.current) {
+        clearInterval(playbackTimerRef.current);
+        playbackTimerRef.current = null;
       }
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current);
@@ -266,17 +414,19 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
     startCanvasVisualizer();
 
-    if (audioUrl.startsWith('synth-voice://') || audioUrl.startsWith('mock://') || !audioUrl.startsWith('data:audio')) {
+    if (playbackSrc.startsWith('synth-voice://') || playbackSrc.startsWith('mock://')) {
       isUsingAmbientSynthRef.current = true;
       setIsPlaying(true);
       const stopAmbient = ambientPlayer.playAmbient('warmth', audioDuration || 15);
 
       let cur = 0;
-      const interval = setInterval(() => {
+      if (playbackTimerRef.current) clearInterval(playbackTimerRef.current);
+      playbackTimerRef.current = window.setInterval(() => {
         cur += 1;
         setPlaybackSeconds(cur);
         if (cur >= (audioDuration || 15)) {
-          clearInterval(interval);
+          if (playbackTimerRef.current) clearInterval(playbackTimerRef.current);
+          playbackTimerRef.current = null;
           setIsPlaying(false);
           setPlaybackSeconds(0);
           stopAmbient();
@@ -286,9 +436,9 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     } else {
       isUsingAmbientSynthRef.current = false;
       if (!audioElementRef.current) {
-        audioElementRef.current = new Audio(audioUrl);
+        audioElementRef.current = new Audio(playbackSrc);
       } else {
-        audioElementRef.current.src = audioUrl;
+        audioElementRef.current.src = playbackSrc;
       }
 
       audioElementRef.current.ontimeupdate = () => {
@@ -310,12 +460,101 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
   const resetRecording = () => {
     if (audioElementRef.current) audioElementRef.current.pause();
+    if (playbackTimerRef.current) {
+      clearInterval(playbackTimerRef.current);
+      playbackTimerRef.current = null;
+    }
     if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     ambientPlayer.stop();
     setIsPlaying(false);
     setAudioUrl(undefined);
     setAudioDuration(0);
     setPlaybackSeconds(0);
+    onAudioCleared?.();
+    if (onAudioCleared) void deleteAudioByUrl(audioUrl);
+  };
+
+  const clearPendingUpload = () => {
+    setPendingUpload((prev) => {
+      if (prev) URL.revokeObjectURL(prev.objectUrl);
+      return null;
+    });
+    setUploadError(null);
+  };
+
+  const handleAudioFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setUploadError(null);
+
+    if (!isSupportedAudioFile(file)) {
+      setUploadError('仅支持 MP3 / M4A / AAC / WAV / OGG / WebM 音频文件');
+      return;
+    }
+    if (file.size > MAX_AUDIO_BYTES) {
+      const mb = (file.size / 1024 / 1024).toFixed(1);
+      setUploadError(`音频不能超过 20MB（当前 ${mb}MB），请先压缩或截取片段`);
+      return;
+    }
+
+    if (pendingUpload) {
+      URL.revokeObjectURL(pendingUpload.objectUrl);
+      setPendingUpload(null);
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    setIsPreparingUpload(true);
+    try {
+      const duration = await probeAudioDuration(objectUrl);
+      if (duration > MAX_AUDIO_SECONDS) {
+        URL.revokeObjectURL(objectUrl);
+        setUploadError('音频时长请控制在 3 分钟以内');
+        return;
+      }
+      setPendingUpload({
+        fileName: file.name,
+        objectUrl,
+        duration: Math.max(1, Math.round(duration)),
+        blob: file,
+      });
+    } catch {
+      URL.revokeObjectURL(objectUrl);
+      setUploadError('无法读取该音频，请换一个 MP3 / M4A / WAV 文件');
+    } finally {
+      setIsPreparingUpload(false);
+    }
+  };
+
+  const handleConfirmUpload = async () => {
+    if (!pendingUpload || isSavingUpload) return;
+    setIsSavingUpload(true);
+    setUploadError(null);
+    try {
+      const waveform = generateWaveform();
+      const persistedUrl = await persistAudioBlob(pendingUpload.blob);
+      const previousUrl = audioUrlRef.current;
+      setAudioUrl(persistedUrl);
+      setAudioDuration(pendingUpload.duration);
+      onAudioSaved(persistedUrl, pendingUpload.duration, waveform);
+      URL.revokeObjectURL(pendingUpload.objectUrl);
+      setPendingUpload(null);
+      void deleteAudioByUrl(previousUrl);
+    } catch {
+      setUploadError('音频保存失败，请重试');
+    } finally {
+      setIsSavingUpload(false);
+    }
+  };
+
+  const handleDownloadAudio = async () => {
+    const resolved = playbackSrc || (await resolveAudioUrl(audioUrl));
+    if (!resolved || resolved.startsWith('synth-voice://') || resolved.startsWith('mock://')) return;
+    const a = document.createElement('a');
+    a.href = resolved;
+    a.download = `具身回响_心潮原声_${Date.now()}.webm`;
+    a.click();
   };
 
   return (
@@ -384,14 +623,14 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
               {isPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
               <span>{isPlaying ? '暂停' : '试听心潮'}</span>
             </button>
-            <a
-              href={audioUrl}
-              download={`具身回响_心潮原声_${Date.now()}.webm`}
-              title="下载原声音频文件 (WebM)"
+            <button
+              type="button"
+              onClick={handleDownloadAudio}
+              title="下载原声音频文件"
               className="p-2 text-[#8e8574] hover:text-[#e6c382] hover:bg-[#2a2620] rounded-lg transition-colors flex items-center justify-center"
             >
               <Download className="w-3.5 h-3.5" />
-            </a>
+            </button>
             <button
               type="button"
               onClick={resetRecording}
@@ -401,6 +640,73 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
           </div>
+        )}
+      </div>
+
+      {/* Upload local audio */}
+      <div className="mt-3 pt-3 border-t border-[#2f2b25] space-y-2">
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isRecording || isPreparingUpload || isSavingUpload}
+          className="w-full py-2 px-3 bg-[#18191d] hover:bg-[#23242a] border border-dashed border-[#5c513f] hover:border-[#e6c382] rounded-lg text-xs font-serif-sc text-[#edd8b4] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Upload className="w-3.5 h-3.5" />
+          <span>{isPreparingUpload ? '正在读取音频...' : pendingUpload ? '重新选择音频文件' : '上传已有音频（家人代录/手机录音）'}</span>
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={AUDIO_ACCEPT}
+          onChange={handleAudioFileChange}
+          className="hidden"
+        />
+        <p className="text-[11px] font-serif-sc text-[#8e8574] leading-relaxed">
+          支持 MP3 / M4A / AAC / WAV / OGG / WebM，单个不超过 20MB、3 分钟；音频仅保存在本机浏览器，不会上传服务器。
+        </p>
+
+        {pendingUpload && (
+          <div className="p-3 bg-[#141519] border border-[#4a4133] rounded-lg space-y-2">
+            <div className="flex items-center justify-between gap-3 text-xs font-serif-sc text-[#ded8cb]">
+              <span className="flex items-center gap-1.5 min-w-0">
+                <FileAudio className="w-3.5 h-3.5 text-[#e6c382] shrink-0" />
+                <span className="truncate">{pendingUpload.fileName}</span>
+              </span>
+              <span className="font-mono-data text-[11px] text-[#9c9486] shrink-0">
+                {formatTime(pendingUpload.duration)}
+              </span>
+            </div>
+            <audio
+              controls
+              preload="metadata"
+              src={pendingUpload.objectUrl}
+              className="w-full h-9"
+            />
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleConfirmUpload}
+                disabled={isSavingUpload}
+                className="flex-1 py-2 px-3 bg-[#e6c382] hover:bg-[#f2d59d] text-[#141416] rounded-lg text-xs font-serif-sc font-semibold transition-colors flex items-center justify-center gap-1.5 disabled:opacity-60"
+              >
+                <Check className="w-3.5 h-3.5" />
+                <span>{isSavingUpload ? '正在保存...' : '试听无误 · 使用这段乡音'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={clearPendingUpload}
+                disabled={isSavingUpload}
+                className="py-2 px-3 bg-[#24211b] hover:bg-[#302b22] border border-[#544835] text-[#ded8cb] rounded-lg text-xs font-serif-sc transition-colors flex items-center justify-center gap-1.5 disabled:opacity-60"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>取消</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {uploadError && (
+          <p className="text-[11px] font-serif-sc text-rose-300 leading-relaxed">{uploadError}</p>
         )}
       </div>
 

@@ -855,6 +855,10 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
                       setAudioDuration(dur);
                       setWaveform(wf);
                     }}
+                    onAudioCleared={() => {
+                      setAudioUrl(undefined);
+                      setAudioDuration(0);
+                    }}
                   />
                 </div>
 

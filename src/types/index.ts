@@ -49,7 +49,7 @@ export interface PostcardEntry {
   sensoryDimension: SensoryDimension;
   promptQuestion: string;
   reflectionText: string;
-  audioUrl?: string; // base64 or audio blob
+  audioUrl?: string; // idb-audio:// token（IndexedDB）或历史数据的内嵌 data URL
   audioDuration?: number; // in seconds
   audioWaveformData?: number[]; // simulated or recorded waveform bars
   qrCodeDataUrl?: string;
