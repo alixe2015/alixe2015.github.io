@@ -1,22 +1,38 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { CardEdition, PostcardEntry, ResonanceComment } from './types';
 import { INITIAL_POSTCARDS } from './data/seedData';
 import { CARD_EDITIONS, CARD_EDITION_MAP, resolveCardEdition } from './data/cardEditions';
 import { generatePostcardQR } from './utils/qrHelper';
 import { TopNav, NavTab } from './components/TopNav';
 import { PostcardView } from './components/PostcardView';
-import { ListenRoomModal } from './components/ListenRoomModal';
-import { CreatePostcardModal } from './components/CreatePostcardModal';
 import { YearRetrospective } from './components/YearRetrospective';
 import { VoiceReelView } from './components/VoiceReelView';
 import { PhilosophyView } from './components/PhilosophyView';
-import { CircularCarousel } from './components/CircularCarousel';
-import { EmbodiedShopModal } from './components/EmbodiedShopModal';
-import { GoogleDriveModal } from './components/GoogleDriveModal';
 import { SensoryDock } from './components/SensoryDock';
-import { SomaticBreathworkModal } from './components/SomaticBreathworkModal';
-import { SilverMountainStudioModal } from './components/SilverMountainStudioModal';
 import { SakuraBackdrop } from './components/SakuraBackdrop';
+import { imageThumbUrl } from './utils/imageUrl';
+
+const ListenRoomModal = lazy(() =>
+  import('./components/ListenRoomModal').then((m) => ({ default: m.ListenRoomModal }))
+);
+const CreatePostcardModal = lazy(() =>
+  import('./components/CreatePostcardModal').then((m) => ({ default: m.CreatePostcardModal }))
+);
+const EmbodiedShopModal = lazy(() =>
+  import('./components/EmbodiedShopModal').then((m) => ({ default: m.EmbodiedShopModal }))
+);
+const GoogleDriveModal = lazy(() =>
+  import('./components/GoogleDriveModal').then((m) => ({ default: m.GoogleDriveModal }))
+);
+const SomaticBreathworkModal = lazy(() =>
+  import('./components/SomaticBreathworkModal').then((m) => ({ default: m.SomaticBreathworkModal }))
+);
+const SilverMountainStudioModal = lazy(() =>
+  import('./components/SilverMountainStudioModal').then((m) => ({ default: m.SilverMountainStudioModal }))
+);
+const CircularCarousel = lazy(() =>
+  import('./components/CircularCarousel').then((m) => ({ default: m.CircularCarousel }))
+);
 import {
   ChevronLeft,
   ChevronRight,
@@ -429,18 +445,20 @@ export default function App() {
                   {/* Optional On-Demand 3D Circular Carousel */}
                   {show3DCarousel && (
                     <div className="animate-fade-in">
-                      <CircularCarousel
-                        postcards={postcards}
-                        onSelectPostcard={(selected) => {
-                          const idx = postcards.findIndex((p) => p.id === selected.id);
-                          if (idx !== -1) {
-                            setEditionFilter('all');
-                            setCurrentPostcardIndex(idx);
-                            setShow3DCarousel(false);
-                          }
-                        }}
-                        onOpenListenRoom={(selected) => setListenRoomEntry(selected)}
-                      />
+                      <Suspense fallback={null}>
+                        <CircularCarousel
+                          postcards={postcards}
+                          onSelectPostcard={(selected) => {
+                            const idx = postcards.findIndex((p) => p.id === selected.id);
+                            if (idx !== -1) {
+                              setEditionFilter('all');
+                              setCurrentPostcardIndex(idx);
+                              setShow3DCarousel(false);
+                            }
+                          }}
+                          onOpenListenRoom={(selected) => setListenRoomEntry(selected)}
+                        />
+                      </Suspense>
                     </div>
                   )}
 
@@ -484,9 +502,11 @@ export default function App() {
                             }`}
                           >
                             <img
-                              src={card.imageUrl}
+                              src={imageThumbUrl(card.imageUrl)}
                               alt={card.title}
                               referrerPolicy="no-referrer"
+                              loading="lazy"
+                              decoding="async"
                               className="w-11 h-9 rounded-lg object-cover shrink-0 bg-[#e6ddd0] dark:bg-[#241f30]"
                             />
                             <div className="min-w-0">
@@ -621,9 +641,11 @@ export default function App() {
                           >
                             <div className="aspect-[4/3] bg-[#ebe3d5] dark:bg-[#221d2d]">
                               <img
-                                src={card.imageUrl}
+                                src={imageThumbUrl(card.imageUrl)}
                                 alt={card.title}
                                 referrerPolicy="no-referrer"
+                                loading="lazy"
+                                decoding="async"
                                 className="w-full h-full object-cover"
                               />
                             </div>
@@ -647,54 +669,68 @@ export default function App() {
         </main>
 
         {/* Modals */}
-        <CreatePostcardModal
-          isOpen={isCreateModalOpen}
-          onClose={() => setIsCreateModalOpen(false)}
-          initialEdition={createInitialEdition}
-          onOpenSilverStudio={() => setIsSilverStudioOpen(true)}
-          onAddPostcard={(newCard) => {
-            setEditionFilter('all');
-            handleAddPostcard(newCard);
-          }}
-        />
+        <Suspense fallback={null}>
+          {isCreateModalOpen && (
+            <CreatePostcardModal
+              isOpen={isCreateModalOpen}
+              onClose={() => setIsCreateModalOpen(false)}
+              initialEdition={createInitialEdition}
+              onOpenSilverStudio={() => setIsSilverStudioOpen(true)}
+              onAddPostcard={(newCard) => {
+                setEditionFilter('all');
+                handleAddPostcard(newCard);
+              }}
+            />
+          )}
 
-        <ListenRoomModal
-          postcard={listenRoomEntry}
-          onClose={() => setListenRoomEntry(null)}
-          onAddResonance={handleAddResonance}
-          onUpdatePostcard={handleUpdatePostcard}
-        />
+          {listenRoomEntry && (
+            <ListenRoomModal
+              postcard={listenRoomEntry}
+              onClose={() => setListenRoomEntry(null)}
+              onAddResonance={handleAddResonance}
+              onUpdatePostcard={handleUpdatePostcard}
+            />
+          )}
 
-        <EmbodiedShopModal
-          isOpen={isShopModalOpen}
-          onClose={() => setIsShopModalOpen(false)}
-          postcards={postcards}
-          initialTab={shopInitialTab}
-          onOpenSilverStudio={() => setIsSilverStudioOpen(true)}
-        />
+          {isShopModalOpen && (
+            <EmbodiedShopModal
+              isOpen={isShopModalOpen}
+              onClose={() => setIsShopModalOpen(false)}
+              postcards={postcards}
+              initialTab={shopInitialTab}
+              onOpenSilverStudio={() => setIsSilverStudioOpen(true)}
+            />
+          )}
 
-        <SilverMountainStudioModal
-          isOpen={isSilverStudioOpen}
-          onClose={() => setIsSilverStudioOpen(false)}
-          onAddPostcard={handleAddPostcard}
-        />
+          {isSilverStudioOpen && (
+            <SilverMountainStudioModal
+              isOpen={isSilverStudioOpen}
+              onClose={() => setIsSilverStudioOpen(false)}
+              onAddPostcard={handleAddPostcard}
+            />
+          )}
 
-        <GoogleDriveModal
-          isOpen={isDriveModalOpen}
-          onClose={() => setIsDriveModalOpen(false)}
-          postcards={postcards}
-          onRestorePostcards={(restored) => {
-            savePostcards(restored);
-            setCurrentPostcardIndex(0);
-          }}
-        />
+          {isDriveModalOpen && (
+            <GoogleDriveModal
+              isOpen={isDriveModalOpen}
+              onClose={() => setIsDriveModalOpen(false)}
+              postcards={postcards}
+              onRestorePostcards={(restored) => {
+                savePostcards(restored);
+                setCurrentPostcardIndex(0);
+              }}
+            />
+          )}
 
-        <SomaticBreathworkModal
-          isOpen={isBreathworkModalOpen}
-          onClose={() => setIsBreathworkModalOpen(false)}
-          isScreenAuraActive={isScreenAuraActive}
-          onToggleScreenAura={setIsScreenAuraActive}
-        />
+          {isBreathworkModalOpen && (
+            <SomaticBreathworkModal
+              isOpen={isBreathworkModalOpen}
+              onClose={() => setIsBreathworkModalOpen(false)}
+              isScreenAuraActive={isScreenAuraActive}
+              onToggleScreenAura={setIsScreenAuraActive}
+            />
+          )}
+        </Suspense>
 
         {/* Minimal Floating Ambient Sound & Breath Pod */}
         <SensoryDock

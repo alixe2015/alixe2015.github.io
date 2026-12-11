@@ -213,15 +213,18 @@ export const CircularCarousel: React.FC<CircularCarouselProps> = ({
   useEffect(() => {
     if (!isAutoPlaying || isDragging) return;
     const interval = setInterval(() => {
-      setRotation((prev) => {
-        const next = prev - 0.12; // slow ambient rotation
-        setActiveIndex(calculateActiveIndex(next));
-        return next;
-      });
-    }, 24);
+      if (document.hidden) return;
+      setRotation((prev) => prev - 1);
+    }, 200);
 
     return () => clearInterval(interval);
-  }, [isAutoPlaying, isDragging, calculateActiveIndex]);
+  }, [isAutoPlaying, isDragging]);
+
+  // Keep active index in sync without re-rendering on every animation tick
+  useEffect(() => {
+    const next = calculateActiveIndex(rotation);
+    setActiveIndex((prev) => (prev === next ? prev : next));
+  }, [rotation, calculateActiveIndex]);
 
   // Keyboard navigation
   useEffect(() => {
