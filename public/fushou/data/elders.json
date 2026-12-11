@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-11",
+  "note": "名册数据源。试点期直接改这个文件；上量后由腾讯云 CloudBase 数据库替换。accessCode 为空表示扫码直接打开，填写后需输入访问码。",
+  "elders": [
+    {
+      "id": "ln-nainai",
+      "displayName": "李奶奶",
+      "ageAtCard": 87,
+      "hospital": "中心卫生院",
+      "hometown": "陕西 · 汉中",
+      "scenicTitle": "长城日出 · 云海",
+      "message": "愿孩子们平平安安，常回来看看。你们把日子过好，我就放心了。",
+      "frontImage": "/elders/ln-nainai/front.jpg",
+      "backImage": "/elders/ln-nainai/back.jpg",
+      "orientation": "portrait",
+      "audio": "/elders/ln-nainai/audio.mp3",
+      "photo": "/elders/ln-nainai/photo.jpg",
+      "accessCode": "",
+      "rosterVisible": true,
+      "audioPublic": true,
+      "isSample": true,
+      "createdAt": "2026-12-11"
+    },
+    {
+      "id": "zhang-yeye",
+      "displayName": "张爷爷",
+      "ageAtCard": 84,
+      "hospital": "中心卫生院",
+      "hometown": "陕西 · 汉中",
+      "scenicTitle": "天安门 · 朝晖",
+      "message": "这一辈子没白活，看着国家好起来，心里踏实。你们好好过，别惦记我。",
+      "frontImage": "/images/fushou-card-front.webp",
+      "backImage": "/elders/zhang-yeye/back.jpg",
+      "orientation": "landscape",
+      "thumb": "/elders/zhang-yeye/front.jpg",
+      "audio": "/audio/fushou-demo-message.wav",
+      "photo": "/elders/zhang-yeye/front.jpg",
+      "accessCode": "",
+      "rosterVisible": true,
+      "audioPublic": true,
+      "isSample": true,
+      "createdAt": "2026-12-11"
+    }
+  ]
+}
