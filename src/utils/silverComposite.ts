@@ -178,11 +178,13 @@ function drawImageCover(
  * feathered radial masking, warm key-light matching, and museum brass seal.
  */
 export async function composeSilverPostcardImage(
-  canvas: HTMLCanvasElement,
   options: SilverCompositeOptions
 ): Promise<string> {
   const width = 1200;
   const height = 900;
+  // Each composite draws on its own canvas so overlapping async runs can never
+  // accumulate multiple offset copies of the portrait on a shared canvas.
+  const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
 

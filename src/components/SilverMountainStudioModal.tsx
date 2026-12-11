@@ -84,8 +84,8 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
   const [isSavingArchive, setIsSavingArchive] = useState<boolean>(false);
   const [exportFeedback, setExportFeedback] = useState<string | null>(null);
 
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const doublePrintRef = useRef<HTMLDivElement | null>(null);
+  const composeSeq = useRef(0);
 
   const selectedScenic =
     SILVER_SCENIC_LANDMARKS.find((s) => s.id === selectedScenicId) || SILVER_SCENIC_LANDMARKS[0];
@@ -98,10 +98,10 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
   useEffect(() => {
     if (!isOpen) return;
     let cancelled = false;
-    const runComposite = async () => {
-      if (!canvasRef.current) return;
+    const runId = ++composeSeq.current;
+    const timer = window.setTimeout(async () => {
       setIsCompositing(true);
-      const dataUrl = await composeSilverPostcardImage(canvasRef.current, {
+      const dataUrl = await composeSilverPostcardImage({
         scenic: selectedScenic,
         portraitUrl,
         artPreset: selectedArt,
@@ -114,14 +114,15 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
         featherStrength,
         warmthBlend,
       });
-      if (!cancelled && dataUrl) {
+      if (cancelled || runId !== composeSeq.current) return;
+      if (dataUrl) {
         setCompositedDataUrl(dataUrl);
       }
-      if (!cancelled) setIsCompositing(false);
-    };
-    runComposite();
+      setIsCompositing(false);
+    }, 80);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [
     isOpen,
@@ -408,9 +409,6 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
             );
           })}
         </div>
-
-        {/* Hidden high-res compositing canvas */}
-        <canvas ref={canvasRef} className="hidden" />
 
         {/* Body */}
         <div className="p-6 space-y-6 max-h-[74vh] overflow-y-auto">
