@@ -32,6 +32,19 @@ import {
 const STORAGE_KEY = 'embodied_echo_postcards_v3';
 const LEGACY_STORAGE_KEY = 'embodied_echo_postcards_v2';
 const THEME_STORAGE_KEY = 'embodied_echo_theme_v1';
+const LEGACY_IMAGE_PREFIX = '/src/assets/images/';
+
+function normalizeStoredPostcards(cards: PostcardEntry[]): PostcardEntry[] {
+  return cards.map((card) => {
+    if (typeof card.imageUrl !== 'string' || !card.imageUrl.startsWith(LEGACY_IMAGE_PREFIX)) {
+      return card;
+    }
+    return {
+      ...card,
+      imageUrl: `/images/${card.imageUrl.slice(LEGACY_IMAGE_PREFIX.length)}`,
+    };
+  });
+}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('today');
@@ -65,7 +78,7 @@ export default function App() {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
-        return JSON.parse(stored);
+        return normalizeStoredPostcards(JSON.parse(stored));
       }
       const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
       if (legacy) {
@@ -78,7 +91,7 @@ export default function App() {
                  !c.id.startsWith('echo-2026-01-')
         );
         if (userCreated.length > 0) {
-          return [...userCreated, ...INITIAL_POSTCARDS];
+          return normalizeStoredPostcards([...userCreated, ...INITIAL_POSTCARDS]);
         }
       }
     } catch {}
@@ -87,6 +100,16 @@ export default function App() {
 
   const [currentPostcardIndex, setCurrentPostcardIndex] = useState(0);
   const [listenRoomEntry, setListenRoomEntry] = useState<PostcardEntry | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw && raw.includes(LEGACY_IMAGE_PREFIX)) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeStoredPostcards(postcards)));
+      }
+    } catch {}
+    // 仅在首次挂载时把旧路径写回，后续保存由各操作负责
+  }, []);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isShopModalOpen, setIsShopModalOpen] = useState(false);
   const [shopInitialTab, setShopInitialTab] = useState<
