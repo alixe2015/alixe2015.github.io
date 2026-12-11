@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   CardEdition,
   PostcardEntry,
@@ -8,6 +8,7 @@ import {
 } from '../types';
 import { CARD_EDITIONS, CARD_EDITION_MAP } from '../data/cardEditions';
 import { generatePostcardQR } from '../utils/qrHelper';
+import { imageFileToDataUrl } from '../utils/imageFile';
 import { VoiceRecorder } from './VoiceRecorder';
 import { SomaticAwakeningStudio } from './SomaticAwakeningStudio';
 import {
@@ -64,6 +65,8 @@ export const CreatePostcardModal: React.FC<CreatePostcardModalProps> = ({
     30, 45, 60, 80, 50, 70, 40, 30, 65, 85, 45, 30,
   ]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const imageUploadSeq = useRef(0);
   const [showAdvancedRitual, setShowAdvancedRitual] = useState(false);
   const [isSomaticModalOpen, setIsSomaticModalOpen] = useState(false);
   const [enableDarkroomDelay, setEnableDarkroomDelay] = useState(false);
@@ -98,16 +101,20 @@ export const CreatePostcardModal: React.FC<CreatePostcardModalProps> = ({
   const coreEditions = CARD_EDITIONS.filter((e) => e.isPriorityCore);
   const companionEditions = CARD_EDITIONS.filter((e) => !e.isPriorityCore);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          setImageUrl(event.target.result as string);
-        }
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    const seq = ++imageUploadSeq.current;
+    setIsProcessingImage(true);
+    try {
+      const url = await imageFileToDataUrl(file);
+      if (seq === imageUploadSeq.current) {
+        setImageUrl(url);
+      }
+    } finally {
+      if (seq === imageUploadSeq.current) {
+        setIsProcessingImage(false);
+      }
     }
   };
 
@@ -119,7 +126,7 @@ export const CreatePostcardModal: React.FC<CreatePostcardModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !imageUrl) return;
+    if (!title.trim() || !imageUrl || isProcessingImage) return;
 
     setIsSubmitting(true);
     const newId = `echo-${edition}-${Date.now()}`;
@@ -320,6 +327,12 @@ export const CreatePostcardModal: React.FC<CreatePostcardModalProps> = ({
                     className="hidden"
                   />
                 </label>
+                {isProcessingImage && (
+                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/60 text-xs font-serif-sc text-white">
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    正在优化照片…
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2.5">
@@ -551,11 +564,17 @@ export const CreatePostcardModal: React.FC<CreatePostcardModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || !title.trim()}
+              disabled={isSubmitting || isProcessingImage || !title.trim()}
               className="px-5 py-2.5 bg-[#2a211d] dark:bg-[#f4c6d5] hover:bg-[#3b2f2a] dark:hover:bg-[#fad5e1] active:scale-[0.98] disabled:opacity-40 text-[#faf6ef] dark:text-[#19131d] rounded-lg text-xs font-serif-sc font-semibold transition-all shadow-md flex items-center gap-2 whitespace-nowrap shrink-0"
             >
               <Check className="w-4 h-4" />
-              <span>{isSubmitting ? '生成中...' : `生成${activeConfig.name}并保存`}</span>
+              <span>
+                {isSubmitting
+                  ? '生成中...'
+                  : isProcessingImage
+                  ? '照片处理中...'
+                  : `生成${activeConfig.name}并保存`}
+              </span>
             </button>
           </div>
         </form>

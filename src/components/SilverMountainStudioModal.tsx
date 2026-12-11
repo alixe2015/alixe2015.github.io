@@ -19,6 +19,7 @@ import {
 import { toPng } from 'html-to-image';
 import confetti from 'canvas-confetti';
 import { PostcardEntry } from '../types';
+import { imageFileToDataUrl } from '../utils/imageFile';
 import {
   ELDER_DEFAULT_PORTRAIT,
   SILVER_SCENIC_LANDMARKS,
@@ -53,6 +54,8 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
   const [selectedScenicId, setSelectedScenicId] = useState<string>(SILVER_SCENIC_LANDMARKS[0].id);
   const [selectedArtId, setSelectedArtId] = useState<string>(SILVER_ART_PRESETS[1].id);
   const [portraitUrl, setPortraitUrl] = useState<string>(ELDER_DEFAULT_PORTRAIT);
+  const [isProcessingPortrait, setIsProcessingPortrait] = useState(false);
+  const portraitUploadSeq = useRef(0);
   const [honoredName, setHonoredName] = useState<string>('张桂兰奶奶');
   const [age, setAge] = useState<number>(84);
   const [hospitalName, setHospitalName] = useState<string>('青松镇中心卫生院');
@@ -147,16 +150,21 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
 
   const todayStr = new Date().toISOString().split('T')[0];
 
-  const handlePortraitUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePortraitUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      if (ev.target?.result) {
-        setPortraitUrl(ev.target.result as string);
+    const seq = ++portraitUploadSeq.current;
+    setIsProcessingPortrait(true);
+    try {
+      const url = await imageFileToDataUrl(file);
+      if (seq === portraitUploadSeq.current) {
+        setPortraitUrl(url);
       }
-    };
-    reader.readAsDataURL(file);
+    } finally {
+      if (seq === portraitUploadSeq.current) {
+        setIsProcessingPortrait(false);
+      }
+    }
   };
 
   const handleSelectPrompt = (promptId: string) => {
@@ -514,15 +522,20 @@ export const SilverMountainStudioModal: React.FC<SilverMountainStudioModalProps>
                     <label className="flex-1 py-3 px-4 rounded-lg border border-dashed border-[#5c513f] hover:border-[#e6c382] bg-[#131417] cursor-pointer text-center transition-colors">
                       <div className="flex items-center justify-center gap-2 text-xs sm:text-sm font-serif-sc text-[#edd8b4]">
                         <Upload className="w-4 h-4" />
-                        <span>点击拍选或上传长辈照片</span>
+                        <span>
+                          {isProcessingPortrait ? '正在优化照片…' : '点击拍选或上传长辈照片'}
+                        </span>
                       </div>
                       <span className="text-[11px] font-serif-sc text-[#8f8778] block mt-1">
-                        自动柔化病房背景，融入山河金色晨光
+                        {isProcessingPortrait
+                          ? '正在压缩尺寸，稍候即可预览'
+                          : '自动柔化病房背景，融入山河金色晨光'}
                       </span>
                       <input
                         type="file"
                         accept="image/*"
                         onChange={handlePortraitUpload}
+                        disabled={isProcessingPortrait}
                         className="hidden"
                       />
                     </label>
