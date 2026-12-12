@@ -5,6 +5,7 @@
   "elders": [
     {
       "id": "ln-nainai",
+      "line": "fushou",
       "displayName": "李奶奶",
       "ageAtCard": 87,
       "hospital": "中心卫生院",
@@ -24,6 +25,7 @@
     },
     {
       "id": "zhang-yeye",
+      "line": "fushou",
       "displayName": "张爷爷",
       "ageAtCard": 84,
       "hospital": "中心卫生院",
